@@ -6,7 +6,13 @@ import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { getClientEnv } from "@/lib/env/client";
 import { hasSupabaseAdminSecret } from "@/lib/env/server";
 import { AppError } from "@/lib/errors/app-error";
-import { studentIdNumberSchema, type RegisterInput } from "@/lib/validation/auth";
+import type { RegisterInput } from "@/lib/validation/auth";
+import {
+  extractValidatedStudentMetadata,
+  isUniqueConstraintError,
+  mapSignUpError,
+  provisionVerificationRow,
+} from "@/services/auth-provisioning.service";
 import type { Database, ProfileRow } from "@/types";
 
 export interface RegistrationResult {
@@ -14,73 +20,6 @@ export interface RegistrationResult {
   role: "student";
   approvalStatus: "pending";
   emailConfirmationRequired: boolean;
-}
-
-function isUniqueConstraintError(
-  error: { code?: string | undefined; message?: string | undefined } | null
-): boolean {
-  if (!error) return false;
-  return (
-    error.code === "23505" ||
-    Boolean(error.message?.toLowerCase().includes("duplicate")) ||
-    Boolean(error.message?.toLowerCase().includes("already registered"))
-  );
-}
-
-function mapSignUpError(error: {
-  code?: string | undefined;
-  message?: string | undefined;
-}): AppError {
-  if (isUniqueConstraintError(error)) {
-    return new AppError("An account with this college email already exists.", 409, "CONFLICT");
-  }
-  const msg = error.message?.toLowerCase() ?? "";
-  if (msg.includes("password")) {
-    return new AppError(
-      "Password does not meet security requirements. Choose a stronger password.",
-      422,
-      "VALIDATION_ERROR"
-    );
-  }
-  if (msg.includes("rate limit") || error.code === "over_email_send_rate_limit") {
-    return new AppError(
-      "Registration email limit reached. Please wait a few minutes and try again.",
-      429,
-      "RATE_LIMITED"
-    );
-  }
-  return new AppError(
-    "Unable to complete registration. Please check your details and try again.",
-    400,
-    "BAD_REQUEST"
-  );
-}
-
-async function provisionVerificationRow(
-  client: SupabaseClient<Database>,
-  params: {
-    userId: string;
-    studentIdNumber: string;
-    department?: string | undefined;
-  }
-): Promise<void> {
-  const { error: verificationError } = await client.from("student_verifications").insert({
-    student_id: params.userId,
-    student_id_number: params.studentIdNumber,
-    department: params.department ?? null,
-    decision: "pending",
-  });
-
-  if (verificationError) {
-    if (isUniqueConstraintError(verificationError)) {
-      throw new AppError(
-        "This Student ID number is already registered with another account.",
-        409,
-        "CONFLICT"
-      );
-    }
-    throw new AppError("Unable to create student verification record.", 500, "INTERNAL_ERROR");
-  }
 }
 
 async function provisionWithClient(
@@ -113,39 +52,6 @@ async function provisionWithClient(
     studentIdNumber: params.studentIdNumber,
     department: params.department,
   });
-}
-
-function extractValidatedStudentMetadata(authUser: User): {
-  email: string;
-  fullName: string;
-  studentIdNumber: string;
-  department?: string | undefined;
-} | null {
-  const email = authUser.email?.trim().toLowerCase();
-  const metadata = (authUser.user_metadata ?? {}) as Record<string, unknown>;
-  const rawFullName = typeof metadata.full_name === "string" ? metadata.full_name.trim() : "";
-  const rawStudentId =
-    typeof metadata.student_id_number === "string" ? metadata.student_id_number : "";
-  const rawDepartment =
-    typeof metadata.department === "string" && metadata.department.trim().length > 0
-      ? metadata.department.trim()
-      : undefined;
-
-  if (!email || rawFullName.length < 2) {
-    return null;
-  }
-
-  const parsedId = studentIdNumberSchema.safeParse(rawStudentId);
-  if (!parsedId.success) {
-    return null;
-  }
-
-  return {
-    email,
-    fullName: rawFullName,
-    studentIdNumber: parsedId.data,
-    department: rawDepartment,
-  };
 }
 
 export async function registerStudentAccount(input: RegisterInput): Promise<RegistrationResult> {
@@ -239,6 +145,32 @@ export async function registerStudentAccount(input: RegisterInput): Promise<Regi
   };
 }
 
+async function syncMissingVerificationRecord(
+  supabase: SupabaseClient<Database>,
+  authUser: User
+): Promise<void> {
+  const { data: existingVerification } = await supabase
+    .from("student_verifications")
+    .select("id")
+    .eq("student_id", authUser.id)
+    .maybeSingle();
+
+  if (existingVerification) {
+    return;
+  }
+
+  const metadata = extractValidatedStudentMetadata(authUser);
+  if (!metadata) {
+    return;
+  }
+
+  await provisionVerificationRow(supabase, {
+    userId: authUser.id,
+    studentIdNumber: metadata.studentIdNumber,
+    department: metadata.department,
+  });
+}
+
 /**
  * Ensures an authenticated student who completed email confirmation has both
  * their pending profile and verification records created under RLS.
@@ -255,22 +187,7 @@ export async function ensureStudentProfileFromAuthUser(
 
   if (existingProfile) {
     if (existingProfile.role === "student") {
-      const { data: existingVerification } = await supabase
-        .from("student_verifications")
-        .select("id")
-        .eq("student_id", authUser.id)
-        .maybeSingle();
-
-      if (!existingVerification) {
-        const metadata = extractValidatedStudentMetadata(authUser);
-        if (metadata) {
-          await provisionVerificationRow(supabase, {
-            userId: authUser.id,
-            studentIdNumber: metadata.studentIdNumber,
-            department: metadata.department,
-          });
-        }
-      }
+      await syncMissingVerificationRecord(supabase, authUser);
     }
     return existingProfile;
   }

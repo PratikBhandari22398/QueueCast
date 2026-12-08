@@ -3,7 +3,6 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
-import { AppError } from "@/lib/errors/app-error";
 import type { ProfileRow } from "@/types";
 
 export interface ServerSessionContext {
@@ -74,13 +73,4 @@ export async function getAuthenticatedSupabaseUser(): Promise<User | null> {
     return null;
   }
   return user;
-}
-
-export function assertAuthenticatedSession(
-  context: ServerSessionContext | null
-): ServerSessionContext {
-  if (!context) {
-    throw new AppError("Authentication required.", 401, "UNAUTHORIZED");
-  }
-  return context;
 }

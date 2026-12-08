@@ -7,7 +7,7 @@ const trimmedString = (min: number, max: number, label: string) =>
     .min(min, `${label} must be at least ${min} characters.`)
     .max(max, `${label} must be at most ${max} characters.`);
 
-export const collegeEmailSchema = z
+const collegeEmailSchema = z
   .string({ required_error: "College email is required." })
   .trim()
   .toLowerCase()
@@ -25,7 +25,7 @@ export const studentIdNumberSchema = z
     "Student ID number may contain letters, numbers, hyphens, underscores, or slashes."
   );
 
-export const passwordSchema = z
+const passwordSchema = z
   .string({ required_error: "Password is required." })
   .min(8, "Password must be at least 8 characters.")
   .max(128, "Password must be at most 128 characters.");

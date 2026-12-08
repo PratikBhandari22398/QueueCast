@@ -21,9 +21,7 @@ export async function requireAuthenticatedUser(): Promise<ServerSessionContext> 
   return context;
 }
 
-export async function requireRole(
-  allowedRoles: readonly UserRole[]
-): Promise<ServerSessionContext> {
+async function requireRole(allowedRoles: readonly UserRole[]): Promise<ServerSessionContext> {
   const context = await getServerSessionContext();
   return assertRoleAllowed(context, allowedRoles);
 }

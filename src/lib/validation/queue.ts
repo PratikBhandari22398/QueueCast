@@ -24,7 +24,7 @@ const queueDescriptionSchema = z
     return val;
   });
 
-export const ticketPrefixSchema = z
+const ticketPrefixSchema = z
   .string({ required_error: "Ticket prefix is required." })
   .trim()
   .toUpperCase()
