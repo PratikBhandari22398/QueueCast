@@ -146,7 +146,7 @@ SQL migrations live sequentially in `supabase/migrations/`:
 
 ### Steps
 ```bash
-git clone https://github.com/<your-username>/QueueCast.git
+git clone https://github.com/PratikBhandari22398/QueueCast.git
 cd QueueCast
 npm ci
 ```
