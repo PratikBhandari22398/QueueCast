@@ -35,7 +35,7 @@
 
 | ID | File / Area | Line(s) | Pillar | Smell | Planned Fix | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `SM-01` | `src/components/student/student-queue-dashboard.tsx` | 89–746 | Readable / Well-Structured | 746 LOC, 657-line root component (`CC=65`), inline alert/list/ticket/queue rendering | Extract snapshot hook + section subcomponents (`<=50` lines/fn, `<=250` LOC/file, `CC<=10`) | Open |
+| `SM-01` | `src/components/student/student-queue-dashboard.tsx` | 89–746 | Readable / Well-Structured | 746 LOC, 657-line root component (`CC=65`), inline alert/list/ticket/queue rendering | Extract `useStudentDashboard` + 5 section subcomponents | Resolved (Batch 2) |
 | `SM-02` | `src/services/queue.service.ts` | 1–522 | Well-Structured / Clean | 522 LOC, `listAdminQueues` `CC=22`, `listActiveQueuesForApprovedStudent` `CC=21`, unused `ADMIN_QUEUE_PROJECTION` export | Extract `queue-admin.service.ts`, `queue-staff-assignment.service.ts` & small mappers | Resolved (Batch 1) |
 | `SM-03` | `src/app/page.tsx` | 186–488 | Readable / Clean | 488 LOC, `HomePage` 282-line JSX function + magic `jsonLd`/stats | Extract landing sections (`landing-hero.tsx`, `landing-workflow-section.tsx`, `landing-features-section.tsx`, `landing-about-section.tsx`, `landing-data.ts`) | Open |
 | `SM-04` | `src/services/staff.service.ts` & `src/services/ticket.service.ts` | 1–358 | Clean / Readable | 358 & 357 LOC, `getStaffQueueDetail` `CC=17`, `mapQueueRpcError` `CC=19`, `as Record<string, unknown>` / row mappers duplicated | Split query vs mutation helpers (`staff-queries.service.ts`, `ticket-history.service.ts`, lookup error map) | Resolved (Batch 1) |
@@ -52,10 +52,10 @@
 
 | Batch | Scope (<= ~10 files) | Gate Status | Commit |
 | :--- | :--- | :--- | :--- |
-| **Phase 1–2** | Safety net branch `quality/final-pass`, tag `pre-quality-pass`, baseline & smell register | Baseline verified (`ts=0`, `eslint=0`, `65/65` tests `31.28%`, build PASS) | Pending |
-| **Batch 1** | Services Tier 1 split (`queue`, `ticket`, `staff`, `auth` depth) + prune 6 unused exports | PASS (`tsc=0`, `eslint=0`, `prettier=0`, `65/65` tests, `0` cycles) | Pending commit |
-| **Batch 2** | Student Dashboard split (`student-queue-dashboard.tsx` `746 -> <=200` LOC + subcomponents `<=50` lines/fn) | In progress | — |
-| **Batch 3** | Homepage split (`src/app/page.tsx` `488 -> <=150` LOC + `landing-*` sections `<=50` lines/fn) | Pending | — |
+| **Phase 1–2** | Safety net branch `quality/final-pass`, tag `pre-quality-pass`, baseline & smell register | Baseline verified (`ts=0`, `eslint=0`, `65/65` tests `31.28%`, build PASS) | `db17498` |
+| **Batch 1** | Services Tier 1 split (`queue`, `ticket`, `staff`, `auth` depth) + prune 6 unused exports | PASS (`tsc=0`, `eslint=0`, `prettier=0`, `65/65` tests, `0` cycles) | `c5e64c6` |
+| **Batch 2** | Student Dashboard split (`student-queue-dashboard.tsx` `746 -> 76` LOC + `use-student-dashboard` + 5 section subcomponents, 0 strict ESLint violations on new files) | PASS (`tsc=0`, `eslint=0`, `prettier=0`, `65/65` tests `33.72%`) | Pending commit |
+| **Batch 3** | Homepage split (`src/app/page.tsx` `487 -> <=150` LOC + `landing-*` sections `<=50` lines/fn) | In progress | — |
 | **Batch 4** | Admin & Staff components cleanup (`queue-manager`, `queue-admin-card`, `user-role-manager`, `verification-manager`, `staff-serving-card`) | Pending | — |
 | **Batch 5** | Remaining UI components, pages, hooks & layout (`navbar`, `dashboard-shell`, `footer`, `homepage-preview`, `notification-center`, `ticket-history-view`, `evaluator-demo-login`, auth forms/pages) | Pending | — |
 | **Batch 6** | Magic constants, `curly`, `import/order`, `no-nested-ternary`, `explicit-module-boundary-types`, TSDoc, strict permanent ESLint config | Pending | — |
