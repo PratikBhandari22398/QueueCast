@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-inter:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Handcrafted Cream + Lavender + Ink Palette */
+  --background: 42 46% 96%;
+  --foreground: 240 6% 7%;
+  --surface: 0 0% 100%;
+  --surface-muted: 42 32% 92%;
+
+  /* Primary = Rich Violet for links/active accents; Button Primary uses black ink fill */
+  --primary: 262 75% 44%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 262 83% 58%;
+  --accent-foreground: 0 0% 100%;
+  --lavender: 256 96% 91%;
+  --lavender-foreground: 240 6% 7%;
+
+  --muted: 42 22% 89%;
+  --muted-foreground: 240 5% 32%;
+  --border: 240 6% 7%;
+
+  /* Crisp Semantic Status Tokens */
+  --success: 158 64% 28%;
+  --success-foreground: 0 0% 100%;
+  --warning: 32 92% 34%;
+  --warning-foreground: 0 0% 100%;
+  --danger: 347 77% 42%;
+  --danger-foreground: 0 0% 100%;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    background-image: radial-gradient(rgba(17, 17, 17, 0.1) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: hsl(var(--foreground));
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--accent));
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .bg-dot-grid {
+    background-image: radial-gradient(rgba(17, 17, 17, 0.11) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
