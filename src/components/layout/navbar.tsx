@@ -17,6 +17,10 @@ export interface NavbarProps {
   sessionUser?: NavbarSessionUser | null;
 }
 
+const NAV_SCROLL_TOP_RESET_PX = 160;
+const NAV_SCROLLED_THRESHOLD_PX = 8;
+const SECTION_OBSERVER_THRESHOLD = 0.05;
+
 const NAV_LINKS: NavLinkItem[] = [
   { href: "/", sectionId: "home", label: "Home" },
   { href: "/#how-it-works", sectionId: "how-it-works", label: "How It Works" },
@@ -53,7 +57,7 @@ function useActiveHomeSection(pathname: string): [string, (id: string) => void] 
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (window.scrollY < 160) {
+        if (window.scrollY < NAV_SCROLL_TOP_RESET_PX) {
           setActiveSection("home");
           return;
         }
@@ -64,7 +68,7 @@ function useActiveHomeSection(pathname: string): [string, (id: string) => void] 
           setActiveSection(visible[0].target.id);
         }
       },
-      { rootMargin: "-22% 0px -55% 0px", threshold: 0.05 }
+      { rootMargin: "-22% 0px -55% 0px", threshold: SECTION_OBSERVER_THRESHOLD }
     );
 
     targets.forEach((target) => observer.observe(target));
@@ -74,20 +78,12 @@ function useActiveHomeSection(pathname: string): [string, (id: string) => void] 
   return [activeSection, setActiveSection];
 }
 
-/**
- * Top site navigation bar adapting links to authentication status and role portal.
- */
-export function Navbar({ sessionUser = null }: NavbarProps) {
-  const pathname = usePathname();
-  const { currentUser, clearSession } = useNavbarSession(sessionUser, pathname);
-  const [activeSection, setActiveSection] = useActiveHomeSection(pathname);
+function useNavbarUiEffects(menuButtonRef: React.RefObject<HTMLButtonElement | null>) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [isScrolled, setIsScrolled] = React.useState(false);
-  const [signingOut, setSigningOut] = React.useState(false);
-  const menuButtonRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 8);
+    const onScroll = () => setIsScrolled(window.scrollY > NAV_SCROLLED_THRESHOLD_PX);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -104,23 +100,138 @@ export function Navbar({ sessionUser = null }: NavbarProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, menuButtonRef]);
 
-  async function handleSignOut() {
+  return { mobileMenuOpen, setMobileMenuOpen, isScrolled };
+}
+
+function NavbarDesktopLinks({
+  pathname,
+  activeSection,
+  onSelectSection,
+}: {
+  pathname: string;
+  activeSection: string;
+  onSelectSection: (sectionId: string) => void;
+}): React.ReactElement {
+  return (
+    <nav aria-label="Primary navigation" className="hidden items-center gap-1.5 md:flex">
+      {NAV_LINKS.map((item) => {
+        const isActive =
+          pathname === "/" &&
+          (item.sectionId === "home" ? activeSection === "home" : activeSection === item.sectionId);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={() => onSelectSection(item.sectionId)}
+            className={cn(
+              "whitespace-nowrap rounded-lg border-2 px-3 py-1.5 text-sm font-semibold transition-colors duration-100",
+              isActive
+                ? "border-foreground bg-lavender text-foreground shadow-box-sm"
+                : "border-transparent text-foreground/85 hover:border-foreground hover:bg-surface"
+            )}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function NavbarAuthControls({
+  portal,
+  pathname,
+  signingOut,
+  onSignOut,
+}: {
+  portal: { href: string; label: string } | null;
+  pathname: string;
+  signingOut: boolean;
+  onSignOut: () => void;
+}): React.ReactElement {
+  return (
+    <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+      {portal ? (
+        <>
+          <Link
+            href={portal.href}
+            prefetch={false}
+            className={getButtonClassName("accent", "sm", "whitespace-nowrap")}
+          >
+            <span>{portal.label}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="whitespace-nowrap"
+            onClick={onSignOut}
+            disabled={signingOut}
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
+          </Button>
+        </>
+      ) : (
+        <>
+          <Link
+            href="/login"
+            prefetch={false}
+            className={getButtonClassName(
+              pathname === "/login" ? "accent" : "secondary",
+              "sm",
+              "whitespace-nowrap"
+            )}
+          >
+            Login
+          </Link>
+          <Link
+            href="/register"
+            prefetch={false}
+            className={getButtonClassName("primary", "sm", "whitespace-nowrap")}
+          >
+            Get Started
+          </Link>
+        </>
+      )}
+    </div>
+  );
+}
+
+async function signOutNavbarRequest(): Promise<boolean> {
+  try {
+    const response = await fetch("/api/v1/auth/logout", { method: "POST" });
+    await response.text().catch(() => undefined);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Top site navigation bar adapting links to authentication status and role portal.
+ */
+export function Navbar({ sessionUser = null }: NavbarProps): React.ReactElement {
+  const pathname = usePathname();
+  const { currentUser, clearSession } = useNavbarSession(sessionUser, pathname);
+  const [activeSection, setActiveSection] = useActiveHomeSection(pathname);
+  const [signingOut, setSigningOut] = React.useState(false);
+  const menuButtonRef = React.useRef<HTMLButtonElement>(null);
+  const { mobileMenuOpen, setMobileMenuOpen, isScrolled } = useNavbarUiEffects(menuButtonRef);
+
+  async function handleSignOut(): Promise<void> {
     setSigningOut(true);
-    try {
-      const response = await fetch("/api/v1/auth/logout", { method: "POST" });
-      await response.text().catch(() => undefined);
-      if (!response.ok) {
-        setSigningOut(false);
-        return;
-      }
-      clearSession();
-      setMobileMenuOpen(false);
-      window.location.assign("/login");
-    } catch {
+    const ok = await signOutNavbarRequest();
+    if (!ok) {
       setSigningOut(false);
+      return;
     }
+    clearSession();
+    setMobileMenuOpen(false);
+    window.location.assign("/login");
   }
 
   const portal = currentUser ? getPortalMeta(currentUser.role) : null;
@@ -148,77 +259,17 @@ export function Navbar({ sessionUser = null }: NavbarProps) {
         >
           <QueueCastLogo size="md" />
         </Link>
-
-        <nav aria-label="Primary navigation" className="hidden items-center gap-1.5 md:flex">
-          {NAV_LINKS.map((item) => {
-            const isActive =
-              (item.sectionId === "home" && pathname === "/" && activeSection === "home") ||
-              (item.sectionId !== "home" && pathname === "/" && activeSection === item.sectionId);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setActiveSection(item.sectionId)}
-                className={cn(
-                  "whitespace-nowrap rounded-lg border-2 px-3 py-1.5 text-sm font-semibold transition-colors duration-100",
-                  isActive
-                    ? "border-foreground bg-lavender text-foreground shadow-box-sm"
-                    : "border-transparent text-foreground/85 hover:border-foreground hover:bg-surface"
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
-          {portal ? (
-            <>
-              <Link
-                href={portal.href}
-                prefetch={false}
-                className={getButtonClassName("accent", "sm", "whitespace-nowrap")}
-              >
-                <span>{portal.label}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="whitespace-nowrap"
-                onClick={() => void handleSignOut()}
-                disabled={signingOut}
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
-              </Button>
-            </>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                prefetch={false}
-                className={getButtonClassName(
-                  pathname === "/login" ? "accent" : "secondary",
-                  "sm",
-                  "whitespace-nowrap"
-                )}
-              >
-                Login
-              </Link>
-              <Link
-                href="/register"
-                prefetch={false}
-                className={getButtonClassName("primary", "sm", "whitespace-nowrap")}
-              >
-                Get Started
-              </Link>
-            </>
-          )}
-        </div>
-
+        <NavbarDesktopLinks
+          pathname={pathname}
+          activeSection={activeSection}
+          onSelectSection={setActiveSection}
+        />
+        <NavbarAuthControls
+          portal={portal}
+          pathname={pathname}
+          signingOut={signingOut}
+          onSignOut={() => void handleSignOut()}
+        />
         <button
           ref={menuButtonRef}
           type="button"

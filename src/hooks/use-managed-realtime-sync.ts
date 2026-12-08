@@ -1,20 +1,57 @@
 "use client";
 
 import * as React from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/db/supabase-browser";
 import type { RealtimeConnectionState } from "@/lib/realtime/queue-subscriptions";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+
+type SubscribeHandler = (params: {
+  client: SupabaseClient<Database>;
+  onSyncRequired: () => void;
+  onStatusChange: (status: RealtimeConnectionState) => void;
+}) => () => void;
 
 interface UseManagedRealtimeSyncOptions {
   enabled: boolean;
   subscriptionKey: string;
   onSyncRequired: () => void;
-  subscribe: (params: {
-    client: SupabaseClient<Database>;
-    onSyncRequired: () => void;
-    onStatusChange: (status: RealtimeConnectionState) => void;
-  }) => () => void;
+  subscribe: SubscribeHandler;
+}
+
+async function startAuthenticatedRealtimeChannel(params: {
+  isDisposed: () => boolean;
+  subscribe: () => SubscribeHandler;
+  onSyncRequired: () => void;
+  onStatusChange: (status: RealtimeConnectionState) => void;
+}): Promise<(() => void) | undefined> {
+  try {
+    const client = createSupabaseBrowserClient();
+    const {
+      data: { session },
+    } = await client.auth.getSession();
+
+    if (params.isDisposed()) {
+      return undefined;
+    }
+    if (session?.access_token) {
+      await client.realtime.setAuth(session.access_token);
+    }
+    if (params.isDisposed()) {
+      return undefined;
+    }
+
+    return params.subscribe()({
+      client,
+      onSyncRequired: params.onSyncRequired,
+      onStatusChange: params.onStatusChange,
+    });
+  } catch {
+    if (!params.isDisposed()) {
+      params.onStatusChange("error");
+    }
+    return undefined;
+  }
 }
 
 /**
@@ -47,44 +84,20 @@ export function useManagedRealtimeSync({
       return;
     }
 
-    let isDisposed = false;
+    let disposed = false;
     let cleanup: (() => void) | undefined;
 
-    const initializeSubscription = async () => {
-      try {
-        const client = createSupabaseBrowserClient();
-        const {
-          data: { session },
-        } = await client.auth.getSession();
-
-        if (isDisposed) {
-          return;
-        }
-
-        if (session?.access_token) {
-          await client.realtime.setAuth(session.access_token);
-        }
-
-        if (isDisposed) {
-          return;
-        }
-
-        cleanup = subscribeRef.current({
-          client,
-          onSyncRequired: () => syncCallbackRef.current(),
-          onStatusChange: setConnectionState,
-        });
-      } catch {
-        if (!isDisposed) {
-          setConnectionState("error");
-        }
-      }
-    };
-
-    void initializeSubscription();
+    void startAuthenticatedRealtimeChannel({
+      isDisposed: () => disposed,
+      subscribe: () => subscribeRef.current,
+      onSyncRequired: () => syncCallbackRef.current(),
+      onStatusChange: setConnectionState,
+    }).then((teardown) => {
+      cleanup = teardown;
+    });
 
     return () => {
-      isDisposed = true;
+      disposed = true;
       cleanup?.();
     };
   }, [enabled, subscriptionKey]);

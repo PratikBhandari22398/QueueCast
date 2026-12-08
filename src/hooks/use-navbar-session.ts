@@ -9,6 +9,8 @@ export interface NavbarSessionUser {
   role: UserRole;
 }
 
+const HTTP_UNAUTHORIZED = 401;
+
 function hasBrowserSupabaseCookie(): boolean {
   if (typeof document === "undefined") {
     return false;
@@ -16,10 +18,68 @@ function hasBrowserSupabaseCookie(): boolean {
   return document.cookie.split(";").some((entry) => entry.trim().startsWith("sb-"));
 }
 
+async function fetchNavbarSessionUser(): Promise<
+  { status: "signed_out" } | { status: "user"; user: NavbarSessionUser } | { status: "unchanged" }
+> {
+  try {
+    const response = await fetch("/api/v1/auth/session", { cache: "no-store" });
+    if (response.status === HTTP_UNAUTHORIZED) {
+      return { status: "signed_out" };
+    }
+    if (!response.ok) {
+      return { status: "unchanged" };
+    }
+    const payload = (await response.json()) as {
+      success: boolean;
+      data?: { user?: { id: string; fullName: string; role: UserRole } };
+    };
+    const user = payload.success ? payload.data?.user : undefined;
+    if (!user) {
+      return { status: "unchanged" };
+    }
+    return {
+      status: "user",
+      user: { id: user.id, fullName: user.fullName, role: user.role },
+    };
+  } catch {
+    return { status: "unchanged" };
+  }
+}
+
+function attachSupabaseAuthListener(
+  isCancelled: () => boolean,
+  onSignedOut: () => void,
+  onRefresh: () => void
+): Promise<(() => void) | undefined> {
+  return import("@/lib/db/supabase-browser")
+    .then(({ createSupabaseBrowserClient }) => {
+      if (isCancelled()) {
+        return undefined;
+      }
+      const client = createSupabaseBrowserClient();
+      const {
+        data: { subscription },
+      } = client.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_OUT") {
+          onSignedOut();
+          return;
+        }
+        if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") {
+          onRefresh();
+        }
+      });
+      return () => subscription.unsubscribe();
+    })
+    .catch(() => undefined);
+}
+
 /**
  * Synchronizes navbar session identity with cookie presence and client auth state updates.
  */
-export function useNavbarSession(sessionUser: NavbarSessionUser | null, pathname: string) {
+export function useNavbarSession(
+  sessionUser: NavbarSessionUser | null,
+  pathname: string
+): { currentUser: NavbarSessionUser | null; clearSession: () => void } {
   const [currentUser, setCurrentUser] = React.useState<NavbarSessionUser | null>(sessionUser);
   const currentUserRef = React.useRef<NavbarSessionUser | null>(sessionUser);
 
@@ -32,86 +92,42 @@ export function useNavbarSession(sessionUser: NavbarSessionUser | null, pathname
     let isCancelled = false;
     let unsubscribeAuth: (() => void) | undefined;
 
-    const syncNavbarSession = async (forceRefresh = false) => {
-      try {
-        if (!hasBrowserSupabaseCookie()) {
-          if (currentUserRef.current !== null) {
-            setCurrentUser(null);
-            currentUserRef.current = null;
-          }
-          return;
-        }
+    const applySessionUpdate = (nextUser: NavbarSessionUser | null) => {
+      setCurrentUser(nextUser);
+      currentUserRef.current = nextUser;
+    };
 
-        if (!forceRefresh && currentUserRef.current?.id) {
-          return;
+    const syncNavbarSession = async (forceRefresh = false): Promise<void> => {
+      if (!hasBrowserSupabaseCookie()) {
+        if (currentUserRef.current !== null) {
+          applySessionUpdate(null);
         }
-
-        const response = await fetch("/api/v1/auth/session", { cache: "no-store" });
-        if (isCancelled) {
-          return;
-        }
-        if (response.status === 401) {
-          setCurrentUser(null);
-          currentUserRef.current = null;
-          return;
-        }
-        if (!response.ok) {
-          return;
-        }
-
-        const payload = (await response.json()) as {
-          success: boolean;
-          data?: { user?: { id: string; fullName: string; role: UserRole } };
-        };
-        if (!isCancelled && payload.success && payload.data?.user) {
-          const nextUser: NavbarSessionUser = {
-            id: payload.data.user.id,
-            fullName: payload.data.user.fullName,
-            role: payload.data.user.role,
-          };
-          setCurrentUser(nextUser);
-          currentUserRef.current = nextUser;
-        }
-      } catch {
-        // Keep last verified navbar state on transient client error.
+        return;
       }
+      if (!forceRefresh && currentUserRef.current?.id) {
+        return;
+      }
+      const outcome = await fetchNavbarSessionUser();
+      if (isCancelled || outcome.status === "unchanged") {
+        return;
+      }
+      applySessionUpdate(outcome.status === "signed_out" ? null : outcome.user);
     };
 
     void syncNavbarSession();
 
     if (hasBrowserSupabaseCookie()) {
-      void import("@/lib/db/supabase-browser")
-        .then(({ createSupabaseBrowserClient }) => {
-          if (isCancelled) {
-            return;
-          }
-          const client = createSupabaseBrowserClient();
-          const {
-            data: { subscription },
-          } = client.auth.onAuthStateChange((event) => {
-            if (event === "SIGNED_OUT") {
-              setCurrentUser(null);
-              currentUserRef.current = null;
-            } else if (
-              event === "SIGNED_IN" ||
-              event === "USER_UPDATED" ||
-              event === "TOKEN_REFRESHED"
-            ) {
-              void syncNavbarSession(true);
-            }
-          });
-          unsubscribeAuth = () => subscription.unsubscribe();
-        })
-        .catch(() => {
-          // Ignore optional realtime auth listener if browser client fails.
-        });
+      void attachSupabaseAuthListener(
+        () => isCancelled,
+        () => applySessionUpdate(null),
+        () => void syncNavbarSession(true)
+      ).then((unsub) => {
+        unsubscribeAuth = unsub;
+      });
     }
 
-    const handlePageShow = () => {
-      void syncNavbarSession(true);
-    };
+    const handlePageShow = () => void syncNavbarSession(true);
     window.addEventListener("pageshow", handlePageShow);
-
     return () => {
       isCancelled = true;
       unsubscribeAuth?.();

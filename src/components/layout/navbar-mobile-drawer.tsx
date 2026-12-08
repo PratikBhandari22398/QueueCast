@@ -23,6 +23,73 @@ interface NavbarMobileDrawerProps {
   onSignOut: () => void;
 }
 
+function MobileDrawerAuthActions({
+  portal,
+  signingOut,
+  onClose,
+  onSignOut,
+}: {
+  portal: { href: string; label: string } | null;
+  signingOut: boolean;
+  onClose: () => void;
+  onSignOut: () => void;
+}): React.ReactElement {
+  return (
+    <div className="mt-3 flex flex-col gap-2.5 border-t-2 border-dashed border-foreground/30 pt-4">
+      {portal ? (
+        <>
+          <Link
+            href={portal.href}
+            prefetch={false}
+            onClick={onClose}
+            className={getButtonClassName("accent", "md", "w-full")}
+          >
+            <span>{portal.label}</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            className="w-full"
+            onClick={onSignOut}
+            disabled={signingOut}
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
+          </Button>
+        </>
+      ) : (
+        <>
+          <Link
+            href="/login"
+            prefetch={false}
+            onClick={onClose}
+            className={getButtonClassName("secondary", "md", "w-full")}
+          >
+            Login
+          </Link>
+          <Link
+            href="/register"
+            prefetch={false}
+            onClick={onClose}
+            className={getButtonClassName("primary", "md", "w-full")}
+          >
+            Get Started
+          </Link>
+        </>
+      )}
+    </div>
+  );
+}
+
+function isNavItemActive(item: NavLinkItem, pathname: string, activeSection: string): boolean {
+  if (pathname !== "/") {
+    return false;
+  }
+  return item.sectionId === "home" ? activeSection === "home" : activeSection === item.sectionId;
+}
+
 /**
  * Mobile dropdown navigation drawer with automatic focus management on open.
  */
@@ -35,7 +102,7 @@ export function NavbarMobileDrawer({
   onSelectSection,
   onClose,
   onSignOut,
-}: NavbarMobileDrawerProps) {
+}: NavbarMobileDrawerProps): React.ReactElement {
   const firstLinkRef = React.useRef<HTMLAnchorElement>(null);
 
   React.useEffect(() => {
@@ -49,10 +116,7 @@ export function NavbarMobileDrawer({
     >
       <nav aria-label="Mobile navigation" className="flex flex-col gap-1.5">
         {navLinks.map((item, idx) => {
-          const isActive =
-            (item.sectionId === "home" && pathname === "/" && activeSection === "home") ||
-            (item.sectionId !== "home" && pathname === "/" && activeSection === item.sectionId);
-
+          const isActive = isNavItemActive(item, pathname, activeSection);
           return (
             <Link
               key={item.href}
@@ -74,51 +138,12 @@ export function NavbarMobileDrawer({
           );
         })}
 
-        <div className="mt-3 flex flex-col gap-2.5 border-t-2 border-dashed border-foreground/30 pt-4">
-          {portal ? (
-            <>
-              <Link
-                href={portal.href}
-                prefetch={false}
-                onClick={onClose}
-                className={getButtonClassName("accent", "md", "w-full")}
-              >
-                <span>{portal.label}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                className="w-full"
-                onClick={onSignOut}
-                disabled={signingOut}
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
-              </Button>
-            </>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                prefetch={false}
-                onClick={onClose}
-                className={getButtonClassName("secondary", "md", "w-full")}
-              >
-                Login
-              </Link>
-              <Link
-                href="/register"
-                prefetch={false}
-                onClick={onClose}
-                className={getButtonClassName("primary", "md", "w-full")}
-              >
-                Get Started
-              </Link>
-            </>
-          )}
-        </div>
+        <MobileDrawerAuthActions
+          portal={portal}
+          signingOut={signingOut}
+          onClose={onClose}
+          onSignOut={onSignOut}
+        />
       </nav>
     </div>
   );

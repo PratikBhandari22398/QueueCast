@@ -26,7 +26,30 @@ interface WalkthroughPreviewPanelProps {
   activeStep: FlowStep;
 }
 
-function StudentPreviewPane({ activeStep }: { activeStep: FlowStep }) {
+function StudentPreviewMetrics({ activeStep }: { activeStep: FlowStep }): React.ReactElement {
+  return (
+    <dl className="mt-4 grid grid-cols-3 gap-2.5 text-center">
+      <div className="rounded-xl border-2 border-foreground bg-surface p-2.5">
+        <dt className="text-[11px] font-bold text-muted-foreground">Students Ahead</dt>
+        <dd className="mt-0.5 font-mono text-lg font-black text-foreground">
+          {activeStep.studentsAhead}
+        </dd>
+      </div>
+      <div className="rounded-xl border-2 border-foreground bg-surface p-2.5">
+        <dt className="text-[11px] font-bold text-muted-foreground">Now Serving</dt>
+        <dd className="mt-0.5 font-mono text-lg font-black text-foreground">
+          {activeStep.nowServing}
+        </dd>
+      </div>
+      <div className="rounded-xl border-2 border-foreground bg-surface p-2.5">
+        <dt className="text-[11px] font-bold text-muted-foreground">Sync</dt>
+        <dd className="mt-0.5 text-xs font-extrabold text-primary">Realtime</dd>
+      </div>
+    </dl>
+  );
+}
+
+function StudentPreviewPane({ activeStep }: { activeStep: FlowStep }): React.ReactElement {
   return (
     <div className="mt-4 space-y-4">
       <div className="rounded-xl border-2 border-foreground bg-lavender/60 p-3 text-xs font-bold text-foreground">
@@ -49,24 +72,7 @@ function StudentPreviewPane({ activeStep }: { activeStep: FlowStep }) {
           <Badge variant={activeStep.ticketVariant}>{activeStep.ticketStatus}</Badge>
         </div>
 
-        <dl className="mt-4 grid grid-cols-3 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-foreground bg-surface p-2.5">
-            <dt className="text-[11px] font-bold text-muted-foreground">Students Ahead</dt>
-            <dd className="mt-0.5 font-mono text-lg font-black text-foreground">
-              {activeStep.studentsAhead}
-            </dd>
-          </div>
-          <div className="rounded-xl border-2 border-foreground bg-surface p-2.5">
-            <dt className="text-[11px] font-bold text-muted-foreground">Now Serving</dt>
-            <dd className="mt-0.5 font-mono text-lg font-black text-foreground">
-              {activeStep.nowServing}
-            </dd>
-          </div>
-          <div className="rounded-xl border-2 border-foreground bg-surface p-2.5">
-            <dt className="text-[11px] font-bold text-muted-foreground">Sync</dt>
-            <dd className="mt-0.5 text-xs font-extrabold text-primary">Realtime</dd>
-          </div>
-        </dl>
+        <StudentPreviewMetrics activeStep={activeStep} />
 
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-foreground bg-surface px-3 py-1.5 text-xs font-bold text-foreground">
@@ -89,7 +95,47 @@ function StudentPreviewPane({ activeStep }: { activeStep: FlowStep }) {
   );
 }
 
-function TeacherPreviewPane({ activeStep }: { activeStep: FlowStep }) {
+function TeacherActionBadges({ stepId }: { stepId: FlowStep["id"] }): React.ReactElement {
+  return (
+    <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div
+        className={cn(
+          "inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-foreground px-3 py-2 text-xs font-extrabold",
+          stepId === "call"
+            ? "bg-lavender text-foreground shadow-box-sm"
+            : "bg-foreground text-surface"
+        )}
+      >
+        <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Call Next Student</span>
+      </div>
+      <div
+        className={cn(
+          "inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-foreground px-3 py-2 text-xs font-extrabold",
+          stepId === "complete"
+            ? "bg-[#CCFBF1] text-[#0F5132] shadow-box-sm"
+            : "bg-surface text-foreground"
+        )}
+      >
+        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Mark Completed</span>
+      </div>
+      <div
+        className={cn(
+          "inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-foreground px-3 py-2 text-xs font-extrabold",
+          stepId === "rejoin"
+            ? "bg-[#FFE4E6] text-[#881337] shadow-box-sm"
+            : "bg-surface text-foreground"
+        )}
+      >
+        <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Skip / No-Show</span>
+      </div>
+    </div>
+  );
+}
+
+function TeacherPreviewPane({ activeStep }: { activeStep: FlowStep }): React.ReactElement {
   return (
     <div className="mt-4 space-y-4">
       <div className="rounded-xl border-2 border-foreground bg-[#CCFBF1] p-3 text-xs font-extrabold text-[#0F5132]">
@@ -108,52 +154,16 @@ function TeacherPreviewPane({ activeStep }: { activeStep: FlowStep }) {
           </div>
           <Badge variant="outline">Assigned Staff Only</Badge>
         </div>
-
         <p className="mt-2 text-xs font-medium text-muted-foreground">
           {activeStep.teacherActionNote}
         </p>
-
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div
-            className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-foreground px-3 py-2 text-xs font-extrabold",
-              activeStep.id === "call"
-                ? "bg-lavender text-foreground shadow-box-sm"
-                : "bg-foreground text-surface"
-            )}
-          >
-            <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Call Next Student</span>
-          </div>
-          <div
-            className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-foreground px-3 py-2 text-xs font-extrabold",
-              activeStep.id === "complete"
-                ? "bg-[#CCFBF1] text-[#0F5132] shadow-box-sm"
-                : "bg-surface text-foreground"
-            )}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Mark Completed</span>
-          </div>
-          <div
-            className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-foreground px-3 py-2 text-xs font-extrabold",
-              activeStep.id === "rejoin"
-                ? "bg-[#FFE4E6] text-[#881337] shadow-box-sm"
-                : "bg-surface text-foreground"
-            )}
-          >
-            <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Skip / No-Show</span>
-          </div>
-        </div>
+        <TeacherActionBadges stepId={activeStep.id} />
       </div>
     </div>
   );
 }
 
-function AdminPreviewPane({ activeStep }: { activeStep: FlowStep }) {
+function AdminPreviewPane({ activeStep }: { activeStep: FlowStep }): React.ReactElement {
   return (
     <div className="mt-4 space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -190,6 +200,34 @@ function AdminPreviewPane({ activeStep }: { activeStep: FlowStep }) {
   );
 }
 
+function RoleCapabilitiesCard({ roleConfig }: { roleConfig: RoleConfig }): React.ReactElement {
+  return (
+    <div className="flex flex-col justify-between rounded-2xl border-2 border-foreground bg-surface p-5 shadow-box-sm lg:col-span-5">
+      <div className="space-y-4">
+        <div>
+          <Badge variant="outline">ROLE SUMMARY</Badge>
+          <h3 className="mt-2.5 text-xl font-black text-foreground">{roleConfig.title}</h3>
+          <p className="mt-1 text-sm font-medium text-muted-foreground">{roleConfig.subtitle}</p>
+        </div>
+        <div className="rounded-xl border-2 border-foreground bg-lavender/60 p-3 text-xs font-bold text-foreground">
+          <div className="flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{roleConfig.guardSummary}</span>
+          </div>
+        </div>
+        <ul className="space-y-2 text-xs font-semibold leading-relaxed text-foreground sm:text-sm">
+          {roleConfig.capabilities.map((cap) => (
+            <li key={cap} className="flex items-start gap-2">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>{cap}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Interactive preview pane displaying role properties alongside the simulated workflow step.
  */
@@ -197,7 +235,7 @@ export function WalkthroughPreviewPanel({
   roleConfig,
   selectedRole,
   activeStep,
-}: WalkthroughPreviewPanelProps) {
+}: WalkthroughPreviewPanelProps): React.ReactElement {
   return (
     <div
       role="tabpanel"
@@ -205,31 +243,7 @@ export function WalkthroughPreviewPanel({
       aria-labelledby={`walkthrough-tab-${roleConfig.id}`}
       className="mt-6 grid gap-6 lg:grid-cols-12"
     >
-      <div className="flex flex-col justify-between rounded-2xl border-2 border-foreground bg-surface p-5 shadow-box-sm lg:col-span-5">
-        <div className="space-y-4">
-          <div>
-            <Badge variant="outline">ROLE SUMMARY</Badge>
-            <h3 className="mt-2.5 text-xl font-black text-foreground">{roleConfig.title}</h3>
-            <p className="mt-1 text-sm font-medium text-muted-foreground">{roleConfig.subtitle}</p>
-          </div>
-
-          <div className="rounded-xl border-2 border-foreground bg-lavender/60 p-3 text-xs font-bold text-foreground">
-            <div className="flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{roleConfig.guardSummary}</span>
-            </div>
-          </div>
-
-          <ul className="space-y-2 text-xs font-semibold leading-relaxed text-foreground sm:text-sm">
-            {roleConfig.capabilities.map((cap) => (
-              <li key={cap} className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>{cap}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      <RoleCapabilitiesCard roleConfig={roleConfig} />
 
       <div className="rounded-2xl border-2 border-foreground bg-surface p-5 shadow-box-sm lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground pb-3.5">
