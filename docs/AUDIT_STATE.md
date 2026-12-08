@@ -11,9 +11,9 @@
 
 | Phase | Scope | Status | Commit |
 | :--- | :--- | :--- | :--- |
-| **Phase 1** | Recon & Project Fact Sheet | Completed | Pending commit |
-| **Phase 2** | Baseline Audit & Rubric Scoring | Next | — |
-| **Phase 3** | Code Quality Fixes (CQ-1 … CQ-10) | Pending | — |
+| **Phase 1** | Recon & Project Fact Sheet | Completed | `7da42a6` |
+| **Phase 2** | Baseline Audit & Rubric Scoring | Completed | Pending commit |
+| **Phase 3** | Code Quality Fixes (CQ-1 … CQ-10) | Next | — |
 | **Phase 4** | Security Hardening (SEC-1 … SEC-11) | Pending | — |
 | **Phase 5** | Efficiency & Performance (EFF-1 … EFF-9) | Pending | — |
 | **Phase 6** | Accessibility WCAG 2.2 AA (A11Y-1 … A11Y-10) | Pending | — |
@@ -199,12 +199,123 @@ Derived from [docs/PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md) (`FR-01`–`FR-13
 
 ---
 
-## 4. Baseline Rubric Scores (Phase 2 — To Be Measured Next)
+## 4. Phase 2 Baseline Measurements & Rubric Scores (`7da42a6`)
 
-*Populated in Phase 2 after running full measurement toolbox & reading every source file.*
+### 4.1 Automated Baseline Measurements Executed
+
+| Check / Tool | Scope | Observed Baseline Result |
+| :--- | :--- | :--- |
+| `madge --circular --extensions ts,tsx src` | Dependency graph (`117` files) | **PASS** — `0` circular dependencies found (`59` type-only/Next warnings) |
+| `jscpd@3.5.10 src` | Code duplication (`159` parsed blocks, `16,803` lines) | **57 clones** (`733` duplicated lines / `4.36%` total; `6.54%` in `.tsx`) |
+| TypeScript AST audit (`scratch/audit-ast.cjs`) | `116` TS/TSX source files | `59` functions `>=50` lines; `37` functions with cyclomatic complexity `>=10` (max `CC=65`); `6` unused internal exports; `0` `any`, `0` `@ts-ignore`, `0` `eslint-disable`, `1` `as unknown as`, `5` ad-hoc `console.*` |
+| `npm audit --json` | Installed dependency tree | **9 advisories** (`2` critical: `vitest` tree; `3` high: `zod`, `postcss`; `4` moderate: `next`/`postcss`) |
+| Git history secret scan (`5` commits) | Tracked files & commit diffs | **PASS** — `0` `.env` files, `0` secret matches |
+| Client static bundle scan (`.next/static`) | `76` JS chunks (`1357.8 KB` raw JS, `26.8 KB` CSS) | **PASS** — `0` server secret leaks (`sb_secret_` occurs once inside `@supabase/supabase-js` key-prefix validator only) |
+| HTTP Response Security Headers (`/`) | Live Next.js production server (`next start`) | **FAIL** — `csp: null`, `hsts: null`, `xcto: null`, `xfo: null`, `ref: null`, `perm: null` |
+| Vitest `tests/integration` (isolated Staging) | `5` files (`23` tests, including live `schema-and-rls.test.ts`) | **PASS** (`23/23` passed in `34.43s`) |
+| Playwright `public-and-auth-guards.spec.ts` | Public UI & unauthenticated guards (Desktop + Mobile Chrome) | **PASS** (`6/6` passed in `3.9s`) |
+| `axe-core` WCAG 2.2 AA baseline | `5` public routes × Desktop + Mobile (`10` runs) | **PASS** (`0` violations on public routes; authenticated portals & dark mode unverified) |
+| Lighthouse 13.7.0 (Mobile) | `/` , `/login` , `/register` | Perf `100` (`FCP 0.8–0.9s`, `LCP 0.8–0.9s`, `CLS 0`, `TBT 30–40ms`), A11y `100`, Best Practices `100`, **SEO `91`** (`meta-description` score `0`) |
+| WCAG Contrast & CSS Token Scan | Compiled CSS `:root` + evaluator cards | Light tokens pass (`5.04:1`–`18.89:1`); **0 `prefers-color-scheme: dark` rules** |
+| Markdown Hygiene Audit (`15` `.md` files) | Root & `/docs/` links and status text | `0` broken local links; **27 stale pre-implementation banners** (`Not Yet Implemented` / `Not Yet Built`); `14` required docs missing |
+| `knip` CLI note | Native addon check on Windows host | Blocked by Windows Application Control on `_npx\...\oxc-parser.node`; replaced with TypeScript Compiler AST check in `audit-ast.cjs` |
+
+### 4.2 Baseline Rubric Scorecards (`0–100` per Criterion)
+
+#### Code Quality (`48 / 100`)
+
+| Item | Max | Baseline | Final | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| Modularity, file sizes & cyclomatic complexity | 20 | 10 | — | `madge` `0` cycles, but `10` files `>300` LOC, `59` functions `>=50` lines, `37` functions `CC>=10` (`StudentQueueDashboard` `CC=65`, `QueueManager` `CC=58`) |
+| TypeScript strictness & type hygiene | 15 | 11 | — | `tsc --noEmit` passes (`strict`, `noUncheckedIndexedAccess`), `0` `any`/`@ts-ignore`, but missing `exactOptionalPropertyTypes`, `1` `as unknown as`, `!` assertions, `6` unused exports |
+| DRY, reuse & duplication control | 15 | 8 | — | `jscpd` found `57` clones / `4.36%` duplication (`6.54%` TSX): `4x` `getConnectionBadge`, `4x` pagination, duplicated route wrappers |
+| Linting, error boundaries & structured logging | 15 | 8 | — | `prettier` & `eslint` `0` warnings, central `handleApiError`, but no `jsx-a11y`/complexity rules, `5` `console.*` calls, `staff.service.ts:167` ignores error, no `global-error.tsx`/`loading.tsx` |
+| Repo standards, tooling & CI gates | 15 | 3 | — | Missing `LICENSE`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `.nvmrc`, `engines`, Husky/commitlint, GitHub Actions CI/CodeQL/Dependabot, `lint:fix`/`validate`/`test:ci`/`seed` scripts; `9` audit advisories |
+| Documentation accuracy & completeness | 20 | 8 | — | `0` broken links across `15` `.md` files, but `27` stale pre-implementation lines (`docs/*.md`, `admin/page.tsx:111`), and `14` required `/docs/` files missing |
+| **Total** | **100** | **48** | — | Weighted evidence from `madge`, `jscpd`, TS AST scan, `npm audit`, and full source inspection |
+
+#### Security (`69 / 100`)
+
+| Item | Max | Baseline | Final | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| Authentication, sessions & identity boundaries | 20 | 17 | — | Real Supabase Auth SSR cookies, middleware + layout fail-closed guards, isolated 1-click demo login + local signout guard; lacks self-service deletion/export & explicit Origin CSRF check |
+| Server-side RBAC & database RLS | 20 | 19 | — | Server RBAC on all `35` handlers + `0001`–`0005` `SECURITY DEFINER` RPCs + `23/23` live integration/RLS tests pass; `staff.service.ts:167` ignores lookup error |
+| Input validation, SQLi, XSS & mass assignment | 15 | 12 | — | Strict Zod allowlists across routes + parameterized Supabase queries; missing explicit body size caps (`parseJsonBody`) & `<` escaping safeguard on JSON-LD |
+| HTTP security headers, CORS & CSRF | 15 | 2 | — | Runtime response check confirmed `CSP`, `HSTS`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` are all `null` (`next.config.ts`) |
+| Secrets hygiene & PII minimization | 15 | 13 | — | `0` secrets in git history or `.next/static`; `student_verifications` hidden from staff; `MaskedStudentId`; lacks PII-redacting logger abstraction |
+| Rate limiting, dependencies & threat model | 15 | 6 | — | Sliding-window rate limiters active, but `9` `npm audit` vulnerabilities (`2` critical, `3` high), no CodeQL/Dependabot, no STRIDE/OWASP Top 10 doc or header/CSRF/XSS tests |
+| **Total** | **100** | **69** | — | Live `curl`/header check, `npm audit`, git & `.next` secret scans, `25/25` security tests |
+
+#### Efficiency (`68 / 100`)
+
+| Item | Max | Baseline | Final | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| Bundle size, fonts & Webpack build hygiene | 20 | 14 | — | Lean `26.8 KB` CSS & `1357.8 KB` total JS (`250.6 KB` max chunk), but `3` Webpack `PackFileCacheStrategy` `<w>` warnings, no `next/font`, no bundle analyzer report |
+| Runtime performance & streaming | 20 | 16 | — | Mobile Lighthouse Performance `100` (`FCP 0.8–0.9s`, `CLS 0`) on public routes; missing `<Suspense>`/`loading.tsx` streaming & large client component bundles on portals |
+| Database queries, indexes & RLS overhead | 25 | 13 | — | Atomic RPCs & composite partial indexes exist, but `0003` uses bare `auth.uid()`, `ticket.service.ts:171` executes N+1 active-ticket RPC loop, `staff.service.ts:141` unbounded history read, no `EXPLAIN ANALYZE` yet |
+| Realtime connection & state efficiency | 20 | 16 | — | Single multiplexed channel per student with `150ms` debounce & visibility reconnect recovery; minor timer/refetch tightening needed |
+| SEO, metadata & crawler hygiene | 15 | 9 | — | `robots.ts` & `sitemap.ts` exist, but Mobile Lighthouse `SEO = 91` across `/`, `/login`, `/register` due to missing `<meta name="description">`; missing `SEO_AND_PERFORMANCE.md` |
+| **Total** | **100** | **68** | — | `.next/static` chunk audit, `next build` logs, Lighthouse 13.7.0 mobile reports, SQL/service review |
+
+#### Testing (`38 / 100`)
+
+| Item | Max | Baseline | Final | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| Unit, integration & security test depth | 25 | 19 | — | `29` unit + `23` integration + `25` security Vitest tests pass; realtime client & response helpers untested |
+| Coverage tooling & threshold enforcement | 20 | 0 | — | `@vitest/coverage-v8` not installed; zero coverage thresholds or reports |
+| UI component tests (RTL) | 15 | 0 | — | `@testing-library/react` installed in `package.json`, `0` component test files exist |
+| End-to-end, cross-browser & visual specs | 20 | 12 | — | `3` E2E specs (`6/6` public + `8/8` evaluator demo verified), but Chromium-only (no Firefox), conditional skips on env flags, `full-queue-lifecycle.spec.ts` unverified here |
+| Accessibility, security headers & CI gates | 20 | 7 | — | Security RBAC suite exists, but `0` automated `axe-core` / `vitest-axe` tests, `0` header/CSRF/XSS/body-cap tests, no `/api/health` endpoint or `test:ci` gate |
+| **Total** | **100** | **38** | — | Test file inventory (`19` files, `84` cases), live Vitest & Playwright execution results |
+
+#### Accessibility (`59 / 100`)
+
+| Item | Max | Baseline | Final | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| Automated `axe` & Lighthouse checks | 25 | 17 | — | `0` axe violations on `10` public runs + Lighthouse A11y `100` (`/` `/login` `/register`), but zero `jsx-a11y` lint rules & zero authenticated portal axe checks |
+| Keyboard nav, focus management & ARIA widgets | 25 | 14 | — | `role="tablist"` missing `aria-label` in `notification-center.tsx:210` & `user-role-manager.tsx:129`; `6` tablists lack Arrow/Home/End keys; drawers lack focus-on-open & `dashboard-shell.tsx` lacks `Escape` close |
+| Color contrast, dark mode & target size | 20 | 11 | — | Computed light contrast passes (`>=5.04:1`), but `0` dark-mode / `prefers-contrast` tokens and `masked-student-id.tsx:24` toggle button `<24×24px` |
+| Forms, live regions & semantic HTML | 15 | 12 | — | Polite milestone `aria-live`, `<label>`/`<dl>` present; `queue-manager.tsx:519` uses raw `<a>` instead of `<Link>`, verify `aria-invalid`/`aria-describedby` across forms |
+| Accessibility docs & manual evidence | 15 | 5 | — | `docs/ACCESSIBILITY.md` contains `11` stale `"Not Yet Implemented"` flags and unchecked acceptance checklist |
+| **Total** | **100** | **59** | — | Live `axe-core` runs, Lighthouse A11y audits, CSS variable contrast math, DOM/ARIA source review |
+
+#### Problem Statement Alignment (`72 / 100`)
+
+| Item | Max | Baseline | Final | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| Core functional requirements (`R1`–`R13`) | 40 | 35 | — | Backend & UI flows for `R1`–`R13` implemented; stale `"Phase 3"` card text in `src/app/admin/page.tsx:111`, full E2E lifecycle unverified in this run |
+| Evaluator demo & walkthrough (`R14`–`R15`) | 20 | 18 | — | `evaluator-demo-login` (`8/8` E2E) + `role-walkthrough` verified; needs formal alignment tagging & confirmation note |
+| Non-functional requirements (`NFR1`–`NFR9`) | 25 | 15 | — | Missing HTTP security headers, dark mode, DB `auth.uid()`/N+1 fixes, SEO `meta-description`, `/api/health`, `npm audit` patches |
+| Traceability, clean-room setup & demo readiness | 15 | 4 | — | No requirements traceability matrix, no `npm run seed`, no clean-room clone test, `docs/DEMO.md` stale (`Not Yet Built`), no repo screenshots |
+| **Total** | **100** | **72** | — | Mapping against `PROBLEM_STATEMENT.md` + runtime/test verification |
 
 ---
 
-## 5. Findings Register (Phase 2 — To Be Populated Next)
+## 5. Findings Register (`P0` → `P1` → `P2` → `P3`)
 
-*Populated in Phase 2 (`ID | Severity | Category | File:line | Problem | Fix plan | Status`).*
+| ID | Sev | Category | Location | Finding Description | Fix Plan | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `CQ-11` | `P0` | Code Quality / Docs | `SECURITY.md`, `CONTRIBUTING.md`, `DISCLOSURE.md`, `AGENTS.md`, `docs/*`, `src/app/admin/page.tsx:111` | `27` stale pre-implementation status lines (`Not Yet Implemented`, `Phase 3`) contradict implemented code; `14` required `/docs/` files missing | Update all stale docs/copy truthfully and author all missing `/docs/` files + `README.md` rewrite (Phase 8); fix `admin/page.tsx:111` in Phase 3/9 | Open |
+| `CQ-1` | `P1` | Code Quality | `student-queue-dashboard.tsx` (746), `queue-manager.tsx` (676), `role-walkthrough.tsx` (557), `queue.service.ts` (522), `page.tsx` (488), `staff-queue-control.tsx` (466), `navbar.tsx` (432), `verification-manager.tsx` (426), `ticket.service.ts` (357), `staff.service.ts` (346) | `10` files exceed 300 LOC; `59` functions `>=50` lines; `37` functions with `CC>=10` (up to `CC=65`) | Write characterization tests first, then decompose into cohesive focused components, hooks, and helpers `<=250` LOC / `CC<10` | Open |
+| `CQ-4` | `P1` | Code Quality / DRY | `4` UI files (`getConnectionBadge`), `4` UI files (pagination), `6` route files (`activate`/`deactivate`, `complete`/`skip`, `approve`/`reject`), `ticket.service.ts`/`staff.service.ts` | `jscpd` measured `57` clones / `733` lines (`4.36%`, TSX `6.54%`) | Extract `<RealtimeBadge>`, `<PaginationControls>`, `<StatusAlert>`, route action wrapper helper, shared RPC row normalizer | Open |
+| `CQ-8` | `P1` | Code Quality | Repo root & `.github/` | Missing `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `.nvmrc`, `engines`, Husky + lint-staged + commitlint, CI + CodeQL + Dependabot, templates, missing `validate`/`test:ci`/`lint:fix`/`test:coverage`/`test:a11y`/`seed` scripts; `LICENSE` decision needed | Add tooling, CI workflows, templates, scripts; flag `LICENSE` as `Needs input` if holder unspecified | Open |
+| `SEC-5` | `P1` | Security | `next.config.ts`, `src/middleware.ts`, cookie-auth POST/PATCH/DELETE handlers | Missing all `6` HTTP security headers (`CSP`, `HSTS`, `XCTO`, `XFO`, `Referrer-Policy`, `Permissions-Policy`); no explicit CORS allowlist or `Origin`/`Host` CSRF verification on mutations | Add strict HTTP headers in `next.config.ts` / `middleware.ts`, add shared `assertTrustedOrigin` CSRF check + CORS headers on `/api/*` | Open |
+| `SEC-7` | `P1` | Security | `package.json`, `package-lock.json` | `npm audit` reports `9` advisories (`2` critical `vitest`, `3` high `zod`/`postcss`, `4` moderate `next`/`postcss`) | Safely upgrade vulnerable packages (`vitest`, `zod`, check `next`/`postcss` compatibility without breaking React 19/App Router) and verify build + tests | Open |
+| `SEC-8` | `P1` | Security | `src/lib/logger.ts` (missing), `5` `console.*` call sites, account deletion/export | `5` ad-hoc `console.*` calls lack centralized PII redaction; no self-service account deletion/data export endpoint | Create structured PII-redacting `logger.ts`, replace all `console.*`, add self-service account export/deletion API + tests | Open |
+| `EFF-1` | `P1` | Efficiency | `next.config.ts`, `src/app/layout.tsx`, `student/*`, `staff/*`, `admin/*` | `3` Webpack `PackFileCacheStrategy` `<w>` warnings, no `next/font`, no `@next/bundle-analyzer`, no `<Suspense>`/`loading.tsx` boundaries | Configure `next/font/google` (`Inter` + `JetBrains_Mono`), `optimizePackageImports`, analyze bundle, add `loading.tsx`/`global-error.tsx`, eliminate Webpack cache warnings | Open |
+| `EFF-4` | `P1` | Efficiency / DB | `supabase/migrations/0003` (forward fix in `0006`), `src/services/ticket.service.ts:171`, `src/services/staff.service.ts:141` | `0003` uses bare `auth.uid()`; `listActiveTicketsForStudent` causes N+1 RPC calls; `getStaffQueueDetail` unbounded ticket read | Author `0006_security_rls_and_performance.sql` (`(select auth.uid())`, covering index, batch active-ticket metrics RPC), cap staff history, verify `EXPLAIN ANALYZE` on Staging | Open |
+| `EFF-9` | `P1` | Efficiency / SEO | `/` , `/login`, `/register`, `docs/` | Mobile Lighthouse `SEO = 91` across all 3 audited routes due to missing `<meta name="description">`; missing `SEO_AND_PERFORMANCE.md` | Ensure explicit metadata descriptions & OG/Twitter tags render cleanly in `<head>` across public routes; target Lighthouse SEO `100` | Open |
+| `TST-3` | `P1` | Testing | `vitest.config.ts`, `tests/unit/components/` (missing), `tests/a11y/` (missing) | Zero `@vitest/coverage-v8` thresholds, zero RTL component tests, zero `@axe-core`/`vitest-axe` checks, zero `/api/health` smoke or header/CSRF/XSS security tests, conditional `test.skip` on E2E | Install coverage + RTL/axe tooling, enforce `>=90%` coverage (`100%` critical auth/RBAC/validation), test all components, add health endpoint + security/a11y suites + multi-browser E2E | Open |
+| `A11Y-2` | `P1` | Accessibility | `notification-center.tsx:210`, `user-role-manager.tsx:129`, `role-walkthrough.tsx`, `queue-manager.tsx`, `verification-manager.tsx`, `ticket-history-view.tsx`, `navbar.tsx`, `dashboard-shell.tsx` | Missing `aria-label` on `2` tablists; `6` tablists lack ArrowLeft/ArrowRight/Home/End keyboard pattern; mobile drawers lack focus-on-open and `Escape` close (`dashboard-shell.tsx`) | Build reusable accessible `<Tabs>` / `<TabPanel>` helper and shared drawer focus/Escape hook; apply across all 6 tablists and both shells | Open |
+| `A11Y-5` | `P1` | Accessibility | `src/app/globals.css`, `tailwind.config.ts`, `src/components/student/masked-student-id.tsx:24` | Zero `prefers-color-scheme: dark` and `prefers-contrast: more` design tokens; `masked-student-id.tsx:24` reveal button is `<24×24px` | Implement WCAG-AA verified dark mode + high-contrast CSS tokens; resize `MaskedStudentId` reveal button to `min-h-8 min-w-8` (`>=32px`); verify light+dark via `axe-core` | Open |
+| `CQ-2` | `P2` | Code Quality | `tsconfig.json`, `notification.service.ts:135`, `staff.service.ts:167,267`, `test-env.ts`, `6` unused exports | Missing `exactOptionalPropertyTypes`, `1` `as unknown as`, `!` assertions, ignored `error` at `staff.service.ts:167`, `6` unused internal exports | Enable stricter TS flags, eliminate `!` & `as unknown as`, check all DB errors, prune/internalize unused exports | Open |
+| `CQ-3` | `P2` | Code Quality | `eslint.config.mjs`, `.editorconfig` | Missing `eslint-plugin-jsx-a11y`, `complexity`/`max-depth`/`no-console` rules, `.editorconfig` | Configure strict ESLint rules + `jsx-a11y` + `.editorconfig` and keep `0` warnings | Open |
+| `SEC-6` | `P2` | Security | `src/lib/api/response.ts:5`, `src/app/page.tsx:198` | Missing JSON body size cap in `parseJsonBody`; `JSON.stringify(jsonLd)` lacks `<` unicode escaping | Enforce `64KB` default max request body (`413` Payload Too Large) + escape `<` in JSON-LD | Open |
+| `A11Y-8` | `P2` | Accessibility | `src/components/admin/queue-manager.tsx:519` | Uses raw `<a href="/admin/users">` instead of Next `<Link>` | Replace with `<Link>` and audit all internal anchor navigation | Open |
+
+---
+
+## 6. Decisions Log
+
+- **2026-12-08 (Phase 1):** Preserved all existing user-facing functionality, including `1-Click Evaluator Login` (`48305f2`) and `RoleWalkthrough` preview (`/`), keeping all real backend security controls intact.
+- **2026-12-08 (Phase 2):** Substituted TypeScript Compiler API AST analysis (`audit-ast.cjs`) for `knip` CLI because Windows Application Control blocks unsigned `.node` addons unpacked into `%LocalAppData%\npm-cache\_npx`; likewise pinned `jscpd@3.5.10` (pure JS) after `jscpd@4/5` native `jscpd.exe` was blocked. Kept all `0001`–`0005` SQL migrations immutable; DB optimizations will land cleanly in forward migration `0006`.
