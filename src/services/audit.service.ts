@@ -2,6 +2,7 @@ import "server-only";
 
 import { createSupabaseServiceRoleClient } from "@/lib/db/supabase-admin";
 import { hasSupabaseAdminSecret } from "@/lib/env/server";
+import { logger } from "@/lib/logger";
 import type { Json } from "@/types/database";
 
 export interface AuditEventInput {
@@ -33,9 +34,7 @@ function sanitizeMetadata(metadata?: Record<string, Json | undefined>): Record<s
  */
 export async function recordAuditEvent(event: AuditEventInput): Promise<void> {
   if (!hasSupabaseAdminSecret()) {
-    console.warn(
-      `[audit] Skipping persistent audit log for "${event.action}" because SUPABASE_SECRET_KEY is not configured.`
-    );
+    logger.warn("audit_log_skipped_missing_secret", { action: event.action });
     return;
   }
 
@@ -50,12 +49,15 @@ export async function recordAuditEvent(event: AuditEventInput): Promise<void> {
     });
 
     if (error) {
-      console.warn(
-        `[audit] Failed to persist audit log for "${event.action}": ${error.code ?? "unknown"}`
-      );
+      logger.warn("audit_log_persist_failed", {
+        action: event.action,
+        code: error.code ?? "unknown",
+      });
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : "unknown error";
-    console.warn(`[audit] Unexpected audit error for "${event.action}": ${message}`);
+    logger.warn("audit_log_unexpected_error", {
+      action: event.action,
+      error: err instanceof Error ? err : "unknown error",
+    });
   }
 }

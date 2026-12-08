@@ -5,34 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, LogOut, Menu, X } from "lucide-react";
 import { QueueCastLogo } from "@/components/brand/queuecast-logo";
+import { NavbarMobileDrawer, type NavLinkItem } from "@/components/layout/navbar-mobile-drawer";
 import { Button, getButtonClassName } from "@/components/ui/button";
+import { useNavbarSession, type NavbarSessionUser } from "@/hooks/use-navbar-session";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types";
 
-function hasBrowserSupabaseCookie(): boolean {
-  if (typeof document === "undefined") {
-    return false;
-  }
-  return document.cookie.split(";").some((entry) => entry.trim().startsWith("sb-"));
-}
-
-export interface NavbarSessionUser {
-  id?: string;
-  fullName: string;
-  role: UserRole;
-}
+export type { NavbarSessionUser };
 
 export interface NavbarProps {
   sessionUser?: NavbarSessionUser | null;
 }
 
-interface NavLinkItem {
-  href: string;
-  sectionId: string;
-  label: string;
-}
-
-const navLinks: NavLinkItem[] = [
+const NAV_LINKS: NavLinkItem[] = [
   { href: "/", sectionId: "home", label: "Home" },
   { href: "/#how-it-works", sectionId: "how-it-works", label: "How It Works" },
   { href: "/#features", sectionId: "features", label: "Features" },
@@ -50,133 +35,15 @@ function getPortalMeta(role: UserRole): { href: string; label: string } {
   }
 }
 
-export function Navbar({ sessionUser = null }: NavbarProps) {
-  const pathname = usePathname();
-  const [currentUser, setCurrentUser] = React.useState<NavbarSessionUser | null>(sessionUser);
-  const currentUserRef = React.useRef<NavbarSessionUser | null>(sessionUser);
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-  const [isScrolled, setIsScrolled] = React.useState(false);
+function useActiveHomeSection(pathname: string): [string, (id: string) => void] {
   const [activeSection, setActiveSection] = React.useState<string>("home");
-  const [signingOut, setSigningOut] = React.useState(false);
-  const menuButtonRef = React.useRef<HTMLButtonElement>(null);
-
-  React.useEffect(() => {
-    currentUserRef.current = currentUser;
-  }, [currentUser]);
-
-  React.useEffect(() => {
-    setCurrentUser(sessionUser);
-    currentUserRef.current = sessionUser;
-  }, [sessionUser]);
-
-  React.useEffect(() => {
-    let isCancelled = false;
-    let unsubscribeAuth: (() => void) | undefined;
-
-    const syncNavbarSession = async (forceRefresh = false) => {
-      try {
-        if (!hasBrowserSupabaseCookie()) {
-          if (currentUserRef.current !== null) {
-            setCurrentUser(null);
-            currentUserRef.current = null;
-          }
-          return;
-        }
-
-        if (!forceRefresh && currentUserRef.current?.id) {
-          return;
-        }
-
-        const response = await fetch("/api/v1/auth/session", { cache: "no-store" });
-        if (isCancelled) {
-          return;
-        }
-        if (response.status === 401) {
-          setCurrentUser(null);
-          currentUserRef.current = null;
-          return;
-        }
-        if (!response.ok) {
-          return;
-        }
-
-        const payload = (await response.json()) as {
-          success: boolean;
-          data?: { user?: { id: string; fullName: string; role: UserRole } };
-        };
-        if (!isCancelled && payload.success && payload.data?.user) {
-          const nextUser: NavbarSessionUser = {
-            id: payload.data.user.id,
-            fullName: payload.data.user.fullName,
-            role: payload.data.user.role,
-          };
-          setCurrentUser(nextUser);
-          currentUserRef.current = nextUser;
-        }
-      } catch {
-        // Keep last verified navbar state on transient client error.
-      }
-    };
-
-    void syncNavbarSession();
-
-    // Only load the browser Supabase SDK when an active auth cookie exists so
-    // anonymous public pages incur zero extra bundle parsing or TBT overhead.
-    if (hasBrowserSupabaseCookie()) {
-      void import("@/lib/db/supabase-browser")
-        .then(({ createSupabaseBrowserClient }) => {
-          if (isCancelled) {
-            return;
-          }
-          const client = createSupabaseBrowserClient();
-          const {
-            data: { subscription },
-          } = client.auth.onAuthStateChange((event) => {
-            if (event === "SIGNED_OUT") {
-              setCurrentUser(null);
-              currentUserRef.current = null;
-            } else if (
-              event === "SIGNED_IN" ||
-              event === "USER_UPDATED" ||
-              event === "TOKEN_REFRESHED"
-            ) {
-              void syncNavbarSession(true);
-            }
-          });
-          unsubscribeAuth = () => subscription.unsubscribe();
-        })
-        .catch(() => {
-          // Ignore optional realtime auth listener if browser client fails.
-        });
-    }
-
-    const handlePageShow = () => {
-      void syncNavbarSession(true);
-    };
-    window.addEventListener("pageshow", handlePageShow);
-
-    return () => {
-      isCancelled = true;
-      unsubscribeAuth?.();
-      window.removeEventListener("pageshow", handlePageShow);
-    };
-  }, [pathname]);
-
-  React.useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 8);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   React.useEffect(() => {
     if (pathname !== "/") {
       return;
     }
 
-    const observedIds = ["about", "how-it-works", "features"];
-    const targets = observedIds
+    const targets = ["about", "how-it-works", "features"]
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
 
@@ -204,6 +71,27 @@ export function Navbar({ sessionUser = null }: NavbarProps) {
     return () => observer.disconnect();
   }, [pathname]);
 
+  return [activeSection, setActiveSection];
+}
+
+/**
+ * Top site navigation bar adapting links to authentication status and role portal.
+ */
+export function Navbar({ sessionUser = null }: NavbarProps) {
+  const pathname = usePathname();
+  const { currentUser, clearSession } = useNavbarSession(sessionUser, pathname);
+  const [activeSection, setActiveSection] = useActiveHomeSection(pathname);
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [isScrolled, setIsScrolled] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
+  const menuButtonRef = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 8);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   React.useEffect(() => {
     if (!mobileMenuOpen) {
       return;
@@ -227,8 +115,7 @@ export function Navbar({ sessionUser = null }: NavbarProps) {
         setSigningOut(false);
         return;
       }
-      setCurrentUser(null);
-      currentUserRef.current = null;
+      clearSession();
       setMobileMenuOpen(false);
       window.location.assign("/login");
     } catch {
@@ -263,7 +150,7 @@ export function Navbar({ sessionUser = null }: NavbarProps) {
         </Link>
 
         <nav aria-label="Primary navigation" className="hidden items-center gap-1.5 md:flex">
-          {navLinks.map((item) => {
+          {NAV_LINKS.map((item) => {
             const isActive =
               (item.sectionId === "home" && pathname === "/" && activeSection === "home") ||
               (item.sectionId !== "home" && pathname === "/" && activeSection === item.sectionId);
@@ -301,7 +188,7 @@ export function Navbar({ sessionUser = null }: NavbarProps) {
                 variant="secondary"
                 size="sm"
                 className="whitespace-nowrap"
-                onClick={handleSignOut}
+                onClick={() => void handleSignOut()}
                 disabled={signingOut}
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -350,81 +237,16 @@ export function Navbar({ sessionUser = null }: NavbarProps) {
       </div>
 
       {mobileMenuOpen ? (
-        <div
-          id="mobile-nav-menu"
-          className="border-t-2 border-foreground bg-surface px-4 pb-5 pt-3 shadow-box md:hidden"
-        >
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1.5">
-            {navLinks.map((item) => {
-              const isActive =
-                (item.sectionId === "home" && pathname === "/" && activeSection === "home") ||
-                (item.sectionId !== "home" && pathname === "/" && activeSection === item.sectionId);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => {
-                    setActiveSection(item.sectionId);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={cn(
-                    "rounded-xl border-2 px-3.5 py-2.5 text-sm font-semibold transition-colors",
-                    isActive
-                      ? "border-foreground bg-lavender text-foreground shadow-box-sm"
-                      : "border-transparent text-foreground hover:border-foreground hover:bg-surface-muted"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            <div className="mt-3 flex flex-col gap-2.5 border-t-2 border-dashed border-foreground/30 pt-4">
-              {portal ? (
-                <>
-                  <Link
-                    href={portal.href}
-                    prefetch={false}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={getButtonClassName("accent", "md", "w-full")}
-                  >
-                    <span>{portal.label}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="md"
-                    className="w-full"
-                    onClick={handleSignOut}
-                    disabled={signingOut}
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    prefetch={false}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={getButtonClassName("secondary", "md", "w-full")}
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    href="/register"
-                    prefetch={false}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={getButtonClassName("primary", "md", "w-full")}
-                  >
-                    Get Started
-                  </Link>
-                </>
-              )}
-            </div>
-          </nav>
-        </div>
+        <NavbarMobileDrawer
+          navLinks={NAV_LINKS}
+          pathname={pathname}
+          activeSection={activeSection}
+          portal={portal}
+          signingOut={signingOut}
+          onSelectSection={setActiveSection}
+          onClose={() => setMobileMenuOpen(false)}
+          onSignOut={() => void handleSignOut()}
+        />
       ) : null}
     </header>
   );

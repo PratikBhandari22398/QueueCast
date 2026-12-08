@@ -6,6 +6,7 @@ import { AlertCircle, CheckCircle2, RefreshCw, Shield, Users } from "lucide-reac
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import type { AdminUserListItem } from "@/services/user-admin.service";
 import type { UserRole } from "@/types";
 
@@ -256,33 +257,13 @@ export function UserRoleManager({
           </ul>
         )}
 
-        {totalPages > 1 ? (
-          <div className="flex items-center justify-between border-t border-border pt-4 text-sm">
-            <span className="text-muted-foreground">
-              Page {page} of {totalPages}
-            </span>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={loading || page <= 1}
-                onClick={() => void loadUsers(filter, page - 1)}
-              >
-                Previous
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={loading || page >= totalPages}
-                onClick={() => void loadUsers(filter, page + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        ) : null}
+        <PaginationControls
+          page={page}
+          totalPages={totalPages}
+          loading={loading}
+          ariaLabel="User directory pagination"
+          onPageChange={(nextPage) => void loadUsers(filter, nextPage)}
+        />
       </CardContent>
     </Card>
   );

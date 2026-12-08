@@ -3,62 +3,24 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  MapPin,
-  Megaphone,
-  Radio,
-  RefreshCw,
-  SkipForward,
-  UserCheck,
-} from "lucide-react";
+import { ArrowLeft, MapPin, Radio, RefreshCw } from "lucide-react";
+import { StaffServingCard } from "@/components/staff/staff-serving-card";
+import { StaffWaitingAndActivity } from "@/components/staff/staff-waiting-and-activity";
 import { Badge } from "@/components/ui/badge";
 import { Button, getButtonClassName } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RealtimeBadge } from "@/components/ui/realtime-badge";
+import { StatusAlert } from "@/components/ui/status-alert";
 import { useStaffQueueRealtime } from "@/hooks/use-staff-queue-realtime";
-import type { RealtimeConnectionState } from "@/lib/realtime/queue-subscriptions";
 import type { StaffQueueDetail } from "@/services/staff.service";
-import type { TicketStatus } from "@/types";
 
 interface StaffQueueControlProps {
   staffId: string;
   initialDetail: StaffQueueDetail;
 }
 
-function getConnectionBadge(state: RealtimeConnectionState): {
-  label: string;
-  variant: "success" | "warning" | "danger" | "outline";
-} {
-  switch (state) {
-    case "subscribed":
-      return { label: "Live Sync Active", variant: "success" };
-    case "connecting":
-      return { label: "Connecting Live...", variant: "outline" };
-    case "reconnecting":
-      return { label: "Reconnecting...", variant: "warning" };
-    case "error":
-      return { label: "Live Sync Offline", variant: "danger" };
-  }
-}
-
-function getTicketStatusVariant(
-  status: TicketStatus
-): "primary" | "success" | "outline" | "danger" {
-  switch (status) {
-    case "called":
-      return "success";
-    case "waiting":
-      return "primary";
-    case "completed":
-      return "outline";
-    case "skipped":
-      return "danger";
-  }
-}
-
+/**
+ * Interactive Office Staff counter console for calling, completing, and skipping turns.
+ */
 export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlProps) {
   const router = useRouter();
   const [detail, setDetail] = React.useState<StaffQueueDetail>(initialDetail);
@@ -121,13 +83,8 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
     setStatusMessage(null);
 
     try {
-      const response = await fetch(params.endpoint, {
-        method: "POST",
-      });
-      const payload = (await response.json()) as {
-        success: boolean;
-        message?: string;
-      };
+      const response = await fetch(params.endpoint, { method: "POST" });
+      const payload = (await response.json()) as { success: boolean; message?: string };
 
       await refreshDetail();
 
@@ -151,40 +108,7 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
     }
   }
 
-  function handleCallNext() {
-    void runTicketMutation({
-      action: "call",
-      endpoint: `/api/v1/staff/queues/${queueId}/call-next`,
-      defaultSuccessMessage: "Next student called.",
-      defaultErrorMessage: "Unable to call next student.",
-      networkErrorMessage: "Network error while calling next student.",
-    });
-  }
-
-  function handleComplete(ticketId: string) {
-    void runTicketMutation({
-      action: "complete",
-      endpoint: `/api/v1/staff/tickets/${ticketId}/complete`,
-      defaultSuccessMessage: "Ticket completed.",
-      defaultErrorMessage: "Unable to complete ticket.",
-      networkErrorMessage: "Network error while completing ticket.",
-    });
-  }
-
-  function handleConfirmSkip(ticketId: string) {
-    void runTicketMutation({
-      action: "skip",
-      endpoint: `/api/v1/staff/tickets/${ticketId}/skip`,
-      defaultSuccessMessage: "Ticket marked skipped / no-show.",
-      defaultErrorMessage: "Unable to mark ticket as skipped.",
-      networkErrorMessage: "Network error while marking ticket as skipped.",
-      preserveConfirmOnNetworkError: true,
-    });
-  }
-
-  const connectionBadge = getConnectionBadge(connectionState);
   const { queue, currentlyCalledTicket, waitingTickets, recentActivity } = detail;
-  const isBusy = processingAction !== null;
 
   return (
     <div className="space-y-6">
@@ -196,7 +120,7 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
 
         <div className="flex items-center gap-2">
           <Radio className="h-4 w-4 text-primary" aria-hidden="true" />
-          <Badge variant={connectionBadge.variant}>{connectionBadge.label}</Badge>
+          <RealtimeBadge status={connectionState} />
           <Button
             type="button"
             variant="outline"
@@ -246,220 +170,46 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
         </dl>
       </div>
 
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errorMessage}</span>
-        </div>
-      ) : null}
+      <StatusAlert variant="error" message={errorMessage} />
+      <StatusAlert variant="success" message={statusMessage} />
 
-      {statusMessage ? (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success"
-        >
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{statusMessage}</span>
-        </div>
-      ) : null}
+      <StaffServingCard
+        currentlyCalledTicket={currentlyCalledTicket}
+        waitingCount={waitingTickets.length}
+        processingAction={processingAction}
+        confirmingSkip={confirmingSkip}
+        onCallNext={() =>
+          void runTicketMutation({
+            action: "call",
+            endpoint: `/api/v1/staff/queues/${queueId}/call-next`,
+            defaultSuccessMessage: "Next student called.",
+            defaultErrorMessage: "Unable to call next student.",
+            networkErrorMessage: "Network error while calling next student.",
+          })
+        }
+        onComplete={(ticketId) =>
+          void runTicketMutation({
+            action: "complete",
+            endpoint: `/api/v1/staff/tickets/${ticketId}/complete`,
+            defaultSuccessMessage: "Ticket completed.",
+            defaultErrorMessage: "Unable to complete ticket.",
+            networkErrorMessage: "Network error while completing ticket.",
+          })
+        }
+        onSetConfirmingSkip={setConfirmingSkip}
+        onConfirmSkip={(ticketId) =>
+          void runTicketMutation({
+            action: "skip",
+            endpoint: `/api/v1/staff/tickets/${ticketId}/skip`,
+            defaultSuccessMessage: "Ticket marked skipped / no-show.",
+            defaultErrorMessage: "Unable to mark ticket as skipped.",
+            networkErrorMessage: "Network error while marking ticket as skipped.",
+            preserveConfirmOnNetworkError: true,
+          })
+        }
+      />
 
-      <Card className={currentlyCalledTicket ? "border-primary/50 shadow-sm" : undefined}>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <UserCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-            Counter Service Control
-          </CardTitle>
-          <CardDescription>
-            Call the next waiting student in FIFO order, mark the current request complete, or
-            record a no-show skip.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {currentlyCalledTicket ? (
-            <div className="space-y-4">
-              <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Currently Serving
-                  </p>
-                  <p className="font-mono text-3xl font-bold text-foreground">
-                    {currentlyCalledTicket.ticketCode}
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-foreground">
-                    Student: {currentlyCalledTicket.studentName}
-                  </p>
-                  {currentlyCalledTicket.calledAt ? (
-                    <p suppressHydrationWarning className="text-xs text-muted-foreground">
-                      Called at {new Date(currentlyCalledTicket.calledAt).toLocaleTimeString()}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="md"
-                    disabled={isBusy}
-                    onClick={() => void handleComplete(currentlyCalledTicket.id)}
-                  >
-                    <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                    {processingAction === "complete" ? "Completing..." : "Mark Completed"}
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="danger"
-                    size="md"
-                    disabled={isBusy}
-                    onClick={() => setConfirmingSkip(true)}
-                  >
-                    <SkipForward className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                    Skip / No-Show
-                  </Button>
-                </div>
-              </div>
-
-              {confirmingSkip ? (
-                <div
-                  role="alertdialog"
-                  aria-label="Confirm skip ticket"
-                  className="space-y-3 rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm"
-                >
-                  <p className="font-semibold text-danger">
-                    Confirm Skip / No-Show for {currentlyCalledTicket.ticketCode} (
-                    {currentlyCalledTicket.studentName})?
-                  </p>
-                  <p className="text-muted-foreground">
-                    The student will be notified that their turn was missed, the counter will clear
-                    for the next student, and the student must rejoin to receive a new ticket at the
-                    end of the queue.
-                  </p>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => setConfirmingSkip(false)}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => void handleConfirmSkip(currentlyCalledTicket.id)}
-                    >
-                      {processingAction === "skip" ? "Skipping..." : "Confirm Skip / No-Show"}
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-surface-muted p-4 sm:flex-row sm:items-center">
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  No ticket is currently called at this counter.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {waitingTickets.length > 0
-                    ? `${waitingTickets.length} waiting ${waitingTickets.length === 1 ? "student is" : "students are"} ready in FIFO order.`
-                    : "The waiting list is currently empty."}
-                </p>
-              </div>
-
-              <Button
-                type="button"
-                variant="primary"
-                size="lg"
-                disabled={isBusy || waitingTickets.length === 0}
-                onClick={() => void handleCallNext()}
-              >
-                <Megaphone className="mr-2 h-4 w-4" aria-hidden="true" />
-                {processingAction === "call" ? "Calling Next..." : "Call Next Student"}
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg">Waiting Line (FIFO Order)</CardTitle>
-            <CardDescription>
-              Ordered strictly by server sequence number. Only verified student display names are
-              shown.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {waitingTickets.length === 0 ? (
-              <div className="rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">
-                <Clock className="mx-auto mb-2 h-5 w-5" aria-hidden="true" />
-                No students are currently waiting in this queue.
-              </div>
-            ) : (
-              <ol className="divide-y divide-border">
-                {waitingTickets.map((ticket, index) => (
-                  <li
-                    key={ticket.id}
-                    className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                        #{index + 1}
-                      </span>
-                      <div>
-                        <p className="font-mono text-sm font-semibold text-foreground">
-                          {ticket.ticketCode}
-                        </p>
-                        <p className="text-sm text-muted-foreground">{ticket.studentName}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Badge variant="primary">WAITING</Badge>
-                      <time suppressHydrationWarning>
-                        {new Date(ticket.createdAt).toLocaleTimeString()}
-                      </time>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Recent Activity</CardTitle>
-            <CardDescription>Latest ticket state changes in this queue.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {recentActivity.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No ticket activity recorded yet.</p>
-            ) : (
-              <ul className="divide-y divide-border text-sm">
-                {recentActivity.map((item) => (
-                  <li key={item.id} className="flex items-center justify-between gap-2 py-2.5">
-                    <span className="font-mono font-medium text-foreground">{item.ticketCode}</span>
-                    <Badge variant={getTicketStatusVariant(item.status)}>
-                      {item.status.toUpperCase()}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <StaffWaitingAndActivity waitingTickets={waitingTickets} recentActivity={recentActivity} />
     </div>
   );
 }

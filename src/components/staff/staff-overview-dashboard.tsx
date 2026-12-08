@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowRight,
   Briefcase,
   CheckCircle2,
@@ -16,29 +15,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, getButtonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RealtimeBadge } from "@/components/ui/realtime-badge";
+import { StatusAlert } from "@/components/ui/status-alert";
 import { useStaffQueueRealtime } from "@/hooks/use-staff-queue-realtime";
-import type { RealtimeConnectionState } from "@/lib/realtime/queue-subscriptions";
 import type { StaffQueueSummary } from "@/services/staff.service";
 
 interface StaffOverviewDashboardProps {
   staffId: string;
   initialQueues: StaffQueueSummary[];
-}
-
-function getConnectionBadge(state: RealtimeConnectionState): {
-  label: string;
-  variant: "success" | "warning" | "danger" | "outline";
-} {
-  switch (state) {
-    case "subscribed":
-      return { label: "Live Sync Active", variant: "success" };
-    case "connecting":
-      return { label: "Connecting Live...", variant: "outline" };
-    case "reconnecting":
-      return { label: "Reconnecting...", variant: "warning" };
-    case "error":
-      return { label: "Live Sync Offline", variant: "danger" };
-  }
 }
 
 export function StaffOverviewDashboard({ staffId, initialQueues }: StaffOverviewDashboardProps) {
@@ -73,15 +57,13 @@ export function StaffOverviewDashboard({ staffId, initialQueues }: StaffOverview
     void refreshQueues();
   });
 
-  const connectionBadge = getConnectionBadge(connectionState);
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3">
         <div className="flex items-center gap-2.5">
           <Radio className="h-4 w-4 text-primary" aria-hidden="true" />
           <span className="text-sm font-medium text-foreground">Counter Telemetry</span>
-          <Badge variant={connectionBadge.variant}>{connectionBadge.label}</Badge>
+          <RealtimeBadge status={connectionState} />
         </div>
 
         <Button
@@ -99,15 +81,7 @@ export function StaffOverviewDashboard({ staffId, initialQueues }: StaffOverview
         </Button>
       </div>
 
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errorMessage}</span>
-        </div>
-      ) : null}
+      <StatusAlert variant="error" message={errorMessage} />
 
       {queues.length === 0 ? (
         <Card>

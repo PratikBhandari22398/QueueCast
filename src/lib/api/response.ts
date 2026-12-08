@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { AppError, toPublicErrorPayload } from "@/lib/errors/app-error";
+import { logger } from "@/lib/logger";
 
 export async function parseJsonBody(request: Request): Promise<unknown> {
   try {
@@ -44,6 +45,8 @@ export function handleApiError(error: unknown) {
   }
 
   // Never leak stack traces, internal paths, or database errors to clients.
-  console.error("[QueueCast API Error]", error instanceof Error ? error.message : "Unknown error");
+  logger.error("api_unhandled_error", {
+    error: error instanceof Error ? error : String(error),
+  });
   return NextResponse.json(toPublicErrorPayload(error), { status: 500 });
 }

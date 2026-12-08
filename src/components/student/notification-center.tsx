@@ -1,15 +1,16 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { AlertCircle, ArrowRight, Bell, Check, CheckCheck, Radio, RefreshCw } from "lucide-react";
+import { Bell, CheckCheck, Radio, RefreshCw } from "lucide-react";
+import { NotificationItemCard } from "@/components/student/notification-item-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { RealtimeBadge } from "@/components/ui/realtime-badge";
+import { StatusAlert } from "@/components/ui/status-alert";
 import { useStudentQueueRealtime } from "@/hooks/use-student-queue-realtime";
-import type { RealtimeConnectionState } from "@/lib/realtime/queue-subscriptions";
 import type { UserNotificationItem } from "@/services/notification.service";
-import type { NotificationType } from "@/types";
 
 interface NotificationCenterProps {
   studentId: string;
@@ -17,38 +18,6 @@ interface NotificationCenterProps {
   initialTotal: number;
   initialUnreadCount: number;
   pageSize?: number;
-}
-
-function getConnectionBadge(state: RealtimeConnectionState): {
-  label: string;
-  variant: "success" | "warning" | "danger" | "outline";
-} {
-  switch (state) {
-    case "subscribed":
-      return { label: "Live Sync Active", variant: "success" };
-    case "connecting":
-      return { label: "Connecting Live...", variant: "outline" };
-    case "reconnecting":
-      return { label: "Reconnecting...", variant: "warning" };
-    case "error":
-      return { label: "Live Sync Offline", variant: "danger" };
-  }
-}
-
-function getTypeBadge(type: NotificationType): {
-  label: string;
-  variant: "warning" | "success" | "danger" | "outline";
-} {
-  switch (type) {
-    case "two_ahead":
-      return { label: "Two Ahead Alert", variant: "warning" };
-    case "called":
-      return { label: "Turn Called", variant: "success" };
-    case "skipped":
-      return { label: "Skipped / No-Show", variant: "danger" };
-    case "completed":
-      return { label: "Completed", variant: "outline" };
-  }
 }
 
 export function NotificationCenter({
@@ -153,7 +122,6 @@ export function NotificationCenter({
     }
   }
 
-  const connectionBadge = getConnectionBadge(connectionState);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
@@ -162,7 +130,7 @@ export function NotificationCenter({
         <div className="flex items-center gap-2.5">
           <Radio className="h-4 w-4 text-primary" aria-hidden="true" />
           <span className="text-sm font-medium text-foreground">Realtime Alerts</span>
-          <Badge variant={connectionBadge.variant}>{connectionBadge.label}</Badge>
+          <RealtimeBadge status={connectionState} />
         </div>
 
         <Button
@@ -240,15 +208,7 @@ export function NotificationCenter({
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {errorMessage ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errorMessage}</span>
-            </div>
-          ) : null}
+          <StatusAlert variant="error" message={errorMessage} />
 
           {loading ? (
             <div className="space-y-3" aria-busy="true">
@@ -268,97 +228,25 @@ export function NotificationCenter({
             </div>
           ) : (
             <ul className="space-y-3" aria-live="polite">
-              {items.map((item) => {
-                const badge = getTypeBadge(item.type);
-                const destinationHref = item.type === "completed" ? "/student/history" : "/student";
-
-                return (
-                  <li
-                    key={item.id}
-                    className={`rounded-lg border p-4 ${
-                      item.isRead ? "border-border bg-surface" : "border-warning/40 bg-warning/5"
-                    }`}
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant={badge.variant}>{badge.label}</Badge>
-                          {!item.isRead ? <Badge variant="primary">Unread</Badge> : null}
-                          {item.ticketCode ? (
-                            <span className="font-mono text-xs font-semibold text-foreground">
-                              {item.ticketCode}
-                            </span>
-                          ) : null}
-                          {item.queueName ? (
-                            <span className="text-xs text-muted-foreground">
-                              • {item.queueName}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <p className="text-sm font-medium text-foreground">{item.message}</p>
-
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                          <time suppressHydrationWarning>
-                            {new Date(item.createdAt).toLocaleString()}
-                          </time>
-                          <Link
-                            href={destinationHref}
-                            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                          >
-                            {item.type === "completed" ? "View Ticket History" : "View Live Queue"}
-                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                          </Link>
-                        </div>
-                      </div>
-
-                      {!item.isRead ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={busyId === item.id || markingAll}
-                          onClick={() => void handleMarkRead(item.id)}
-                          className="shrink-0"
-                        >
-                          <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                          {busyId === item.id ? "Saving..." : "Mark Read"}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
+              {items.map((item) => (
+                <NotificationItemCard
+                  key={item.id}
+                  item={item}
+                  busy={busyId === item.id}
+                  disabled={busyId === item.id || markingAll}
+                  onMarkRead={(id) => void handleMarkRead(id)}
+                />
+              ))}
             </ul>
           )}
 
-          {totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-border pt-4 text-sm">
-              <span className="text-muted-foreground">
-                Page {page} of {totalPages}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={loading || page <= 1}
-                  onClick={() => void loadNotifications(unreadOnly, page - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={loading || page >= totalPages}
-                  onClick={() => void loadNotifications(unreadOnly, page + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <PaginationControls
+            page={page}
+            totalPages={totalPages}
+            loading={loading}
+            ariaLabel="Notifications pagination"
+            onPageChange={(nextPage) => void loadNotifications(unreadOnly, nextPage)}
+          />
         </CardContent>
       </Card>
     </div>

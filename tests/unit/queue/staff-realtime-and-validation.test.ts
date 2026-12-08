@@ -30,13 +30,15 @@ describe("Phase 4 Staff Realtime Subscription", () => {
   it("subscribes to queue-filtered channels, debounces events, and unsubscribes cleanly", () => {
     vi.useFakeTimers();
 
-    const listeners: Array<{ table: string; filter?: string; cb: () => void }> = [];
+    const listeners: Array<{ table: string; filter?: string | undefined; cb: () => void }> = [];
     const channelObj = {
       topic: `realtime:${getStaffChannelName("staff-1", "queue-9")}`,
-      on: vi.fn((_t: string, cfg: { table: string; filter?: string }, cb: () => void) => {
-        listeners.push({ table: cfg.table, filter: cfg.filter, cb });
-        return channelObj;
-      }),
+      on: vi.fn(
+        (_t: string, cfg: { table: string; filter?: string | undefined }, cb: () => void) => {
+          listeners.push({ table: cfg.table, filter: cfg.filter, cb });
+          return channelObj;
+        }
+      ),
       subscribe: vi.fn((cb: (status: string) => void) => {
         cb("SUBSCRIBED");
         return channelObj;

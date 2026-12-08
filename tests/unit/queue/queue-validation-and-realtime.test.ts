@@ -54,14 +54,18 @@ describe("Phase 3 Supabase Realtime Subscription Management", () => {
   function createMockRealtimeClient() {
     const handlers: Array<{
       table: string;
-      filter?: string;
+      filter?: string | undefined;
       callback: () => void;
     }> = [];
     let statusListener: ((status: string) => void) | null = null;
     const channelObj = {
       topic: `realtime:${getStudentChannelName("stu-1")}`,
       on: vi.fn(
-        (_type: string, config: { table: string; filter?: string }, callback: () => void) => {
+        (
+          _type: string,
+          config: { table: string; filter?: string | undefined },
+          callback: () => void
+        ) => {
           handlers.push({
             table: config.table,
             filter: config.filter,

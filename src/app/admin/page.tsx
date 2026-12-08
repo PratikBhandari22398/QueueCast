@@ -108,7 +108,7 @@ export default async function AdminPortalPage() {
               <CardTitle className="text-3xl">{activeQueueCount}</CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              Office queue configuration expands in Phase 3.
+              Open campus counters currently accepting approved student tickets.
             </CardContent>
           </Card>
         </div>

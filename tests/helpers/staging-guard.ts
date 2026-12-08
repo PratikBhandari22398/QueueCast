@@ -1,11 +1,11 @@
 export interface StagingIsolationEnv {
-  APP_ENV?: string;
-  NEXT_PUBLIC_SUPABASE_URL?: string;
-  TEST_SUPABASE_URL?: string;
-  TEST_SUPABASE_PUBLISHABLE_KEY?: string;
-  TEST_SUPABASE_ANON_KEY?: string;
-  TEST_SUPABASE_SECRET_KEY?: string;
-  TEST_SUPABASE_SERVICE_ROLE_KEY?: string;
+  APP_ENV?: string | undefined;
+  NEXT_PUBLIC_SUPABASE_URL?: string | undefined;
+  TEST_SUPABASE_URL?: string | undefined;
+  TEST_SUPABASE_PUBLISHABLE_KEY?: string | undefined;
+  TEST_SUPABASE_ANON_KEY?: string | undefined;
+  TEST_SUPABASE_SECRET_KEY?: string | undefined;
+  TEST_SUPABASE_SERVICE_ROLE_KEY?: string | undefined;
 }
 
 export interface ValidatedStagingConfig {

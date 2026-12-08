@@ -1,5 +1,6 @@
 import "server-only";
 
+import { unwrapFirstRow } from "@/lib/db/postgrest";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { AppError } from "@/lib/errors/app-error";
 import { PUBLIC_QUEUE_PROJECTION } from "@/services/queue.service";
@@ -164,10 +165,14 @@ export async function getStaffQueueDetail(
   const activeStudentIds = Array.from(new Set(activeTickets.map((t) => t.student_id)));
   const studentNames = new Map<string, string>();
   if (activeStudentIds.length > 0) {
-    const { data: profiles } = await supabase
+    const { data: profiles, error: profilesError } = await supabase
       .from("profiles")
       .select("id, full_name")
       .in("id", activeStudentIds);
+
+    if (profilesError) {
+      throw new AppError("Failed to retrieve active ticket display names.", 500, "INTERNAL_ERROR");
+    }
 
     for (const p of profiles ?? []) {
       studentNames.set(p.id, p.full_name);
@@ -264,15 +269,17 @@ export async function callNextTicketForStaff(params: {
     throw mapQueueRpcError(error);
   }
 
-  const payload = data as unknown as { queue?: QueueRow; ticket?: QueueTicketRow };
-  if (!payload.queue || !payload.ticket) {
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    throw new AppError("Call next operation returned an invalid response.", 500, "INTERNAL_ERROR");
+  }
+  const record = data as Record<string, unknown>;
+  const queue = record.queue as QueueRow | undefined;
+  const ticket = record.ticket as QueueTicketRow | undefined;
+  if (!queue || !ticket) {
     throw new AppError("Call next operation returned an invalid response.", 500, "INTERNAL_ERROR");
   }
 
-  return {
-    queue: payload.queue,
-    ticket: payload.ticket,
-  };
+  return { queue, ticket };
 }
 
 async function resolveTicketQueueAndVerifyStaff(
@@ -297,14 +304,16 @@ async function resolveTicketQueueAndVerifyStaff(
   return ticket.queue_id;
 }
 
-export async function completeTicketForStaff(params: {
+async function executeStaffTicketRpc(params: {
   staffId: string;
   ticketId: string;
+  rpcName: "complete_ticket_atomic" | "skip_ticket_atomic";
+  emptyResultMessage: string;
 }): Promise<QueueTicketRow> {
   await resolveTicketQueueAndVerifyStaff(params.staffId, params.ticketId);
   const supabase = await createSupabaseServerClient();
 
-  const { data, error } = await supabase.rpc("complete_ticket_atomic", {
+  const { data, error } = await supabase.rpc(params.rpcName, {
     p_ticket_id: params.ticketId,
   });
 
@@ -312,35 +321,37 @@ export async function completeTicketForStaff(params: {
     throw mapQueueRpcError(error);
   }
 
-  const ticket = Array.isArray(data)
-    ? (data[0] as QueueTicketRow | undefined)
-    : (data as QueueTicketRow);
+  const ticket = unwrapFirstRow(data as QueueTicketRow | QueueTicketRow[]);
   if (!ticket) {
-    throw new AppError("Complete operation did not return a ticket record.", 500, "INTERNAL_ERROR");
+    throw new AppError(params.emptyResultMessage, 500, "INTERNAL_ERROR");
   }
   return ticket;
 }
 
+/**
+ * Transitions a currently called ticket in a staff-assigned queue to `completed`.
+ */
+export async function completeTicketForStaff(params: {
+  staffId: string;
+  ticketId: string;
+}): Promise<QueueTicketRow> {
+  return executeStaffTicketRpc({
+    ...params,
+    rpcName: "complete_ticket_atomic",
+    emptyResultMessage: "Complete operation did not return a ticket record.",
+  });
+}
+
+/**
+ * Marks a currently called absent student's ticket as `skipped` / No-Show.
+ */
 export async function skipTicketForStaff(params: {
   staffId: string;
   ticketId: string;
 }): Promise<QueueTicketRow> {
-  await resolveTicketQueueAndVerifyStaff(params.staffId, params.ticketId);
-  const supabase = await createSupabaseServerClient();
-
-  const { data, error } = await supabase.rpc("skip_ticket_atomic", {
-    p_ticket_id: params.ticketId,
+  return executeStaffTicketRpc({
+    ...params,
+    rpcName: "skip_ticket_atomic",
+    emptyResultMessage: "Skip operation did not return a ticket record.",
   });
-
-  if (error || !data) {
-    throw mapQueueRpcError(error);
-  }
-
-  const ticket = Array.isArray(data)
-    ? (data[0] as QueueTicketRow | undefined)
-    : (data as QueueTicketRow);
-  if (!ticket) {
-    throw new AppError("Skip operation did not return a ticket record.", 500, "INTERNAL_ERROR");
-  }
-  return ticket;
 }

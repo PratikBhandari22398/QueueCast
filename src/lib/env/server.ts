@@ -82,7 +82,7 @@ export function getDemoAccountCredentials(
 
   const credentialMap: Record<
     "student" | "staff" | "admin",
-    { email?: string; password?: string }
+    { email?: string | undefined; password?: string | undefined }
   > = {
     student: {
       email: serverEnv.DEMO_STUDENT_EMAIL,

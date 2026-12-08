@@ -7,17 +7,17 @@ export interface StudentRealtimeSubscriptionOptions {
   client: Pick<SupabaseClient<Database>, "channel" | "getChannels" | "removeChannel">;
   studentId: string;
   onSyncRequired: () => void;
-  onStatusChange?: (status: RealtimeConnectionState) => void;
-  debounceMs?: number;
+  onStatusChange?: ((status: RealtimeConnectionState) => void) | undefined;
+  debounceMs?: number | undefined;
 }
 
 export interface StaffRealtimeSubscriptionOptions {
   client: Pick<SupabaseClient<Database>, "channel" | "getChannels" | "removeChannel">;
   staffId: string;
-  queueId?: string;
+  queueId?: string | undefined;
   onSyncRequired: () => void;
-  onStatusChange?: (status: RealtimeConnectionState) => void;
-  debounceMs?: number;
+  onStatusChange?: ((status: RealtimeConnectionState) => void) | undefined;
+  debounceMs?: number | undefined;
 }
 
 export function getStudentChannelName(studentId: string): string {
@@ -32,7 +32,7 @@ function attachManagedChannel(params: {
   client: Pick<SupabaseClient<Database>, "channel" | "getChannels" | "removeChannel">;
   channelName: string;
   onSyncRequired: () => void;
-  onStatusChange?: (status: RealtimeConnectionState) => void;
+  onStatusChange?: ((status: RealtimeConnectionState) => void) | undefined;
   debounceMs: number;
   registerListeners: (
     channel: RealtimeChannel,

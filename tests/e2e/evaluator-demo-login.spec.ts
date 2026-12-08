@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { assertStagingOnlyE2EEnvironment } from "./helpers/test-env";
 
 assertStagingOnlyE2EEnvironment();
@@ -123,7 +123,7 @@ test.describe("1-Click Evaluator Login & Role Security (Isolated Staging)", () =
       }
 
       let demoRequestsSeen = 0;
-      const delayHandler = async (route: import("@playwright/test").Route) => {
+      const delayHandler = async (route: Route) => {
         demoRequestsSeen += 1;
         await new Promise((resolve) => setTimeout(resolve, 250));
         await route.continue();

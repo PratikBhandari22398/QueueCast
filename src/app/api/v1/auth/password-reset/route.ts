@@ -3,6 +3,7 @@ import { getAuthenticatedSupabaseUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { getClientEnv } from "@/lib/env/client";
 import { AppError } from "@/lib/errors/app-error";
+import { logger } from "@/lib/logger";
 import { checkRateLimit, getClientIpAddress } from "@/lib/rate-limit";
 import { passwordResetRequestSchema, passwordUpdateSchema } from "@/lib/validation/auth";
 import { recordAuditEvent } from "@/services/audit.service";
@@ -47,10 +48,9 @@ export async function POST(request: Request) {
 
     if (error) {
       // Log rate or provider failures without disclosing whether an email is registered.
-      console.warn(
-        "[auth/password-reset] Reset email dispatch returned an error:",
-        error.code ?? error.message
-      );
+      logger.warn("password_reset_dispatch_error", {
+        code: error.code ?? error.message,
+      });
     }
 
     return okResponse(

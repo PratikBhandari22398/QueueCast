@@ -1,5 +1,6 @@
 import "server-only";
 
+import { unwrapFirstRow } from "@/lib/db/postgrest";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { AppError } from "@/lib/errors/app-error";
 import { PUBLIC_QUEUE_PROJECTION } from "@/services/queue.service";
@@ -138,9 +139,7 @@ export async function joinQueueAtomic(params: { queueId: string }): Promise<Tick
     throw mapQueueRpcError(error);
   }
 
-  const ticket = Array.isArray(data)
-    ? (data[0] as QueueTicketRow | undefined)
-    : (data as QueueTicketRow);
+  const ticket = unwrapFirstRow(data as QueueTicketRow | QueueTicketRow[]);
   if (!ticket) {
     throw new AppError("Ticket creation did not return a valid record.", 500, "INTERNAL_ERROR");
   }

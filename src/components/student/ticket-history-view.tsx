@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertCircle, Clock, History, MapPin, RefreshCw } from "lucide-react";
+import { Clock, History, MapPin, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, getButtonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { StatusAlert } from "@/components/ui/status-alert";
 import type { StudentTicketHistoryItem } from "@/services/ticket.service";
 import type { TicketStatus } from "@/types";
 
@@ -147,15 +149,7 @@ export function TicketHistoryView({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {errorMessage ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{errorMessage}</span>
-          </div>
-        ) : null}
+        <StatusAlert variant="error" message={errorMessage} />
 
         {loading ? (
           <div className="space-y-3" aria-busy="true">
@@ -249,33 +243,13 @@ export function TicketHistoryView({
           </ul>
         )}
 
-        {totalPages > 1 ? (
-          <div className="flex items-center justify-between border-t border-border pt-4 text-sm">
-            <span className="text-muted-foreground">
-              Page {page} of {totalPages}
-            </span>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={loading || page <= 1}
-                onClick={() => void loadHistory(filter, page - 1)}
-              >
-                Previous
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={loading || page >= totalPages}
-                onClick={() => void loadHistory(filter, page + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        ) : null}
+        <PaginationControls
+          page={page}
+          totalPages={totalPages}
+          loading={loading}
+          ariaLabel="Ticket history pagination"
+          onPageChange={(nextPage) => void loadHistory(filter, nextPage)}
+        />
       </CardContent>
     </Card>
   );

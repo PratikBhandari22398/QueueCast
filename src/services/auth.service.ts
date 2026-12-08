@@ -16,7 +16,9 @@ export interface RegistrationResult {
   emailConfirmationRequired: boolean;
 }
 
-function isUniqueConstraintError(error: { code?: string; message?: string } | null): boolean {
+function isUniqueConstraintError(
+  error: { code?: string | undefined; message?: string | undefined } | null
+): boolean {
   if (!error) return false;
   return (
     error.code === "23505" ||
@@ -25,7 +27,10 @@ function isUniqueConstraintError(error: { code?: string; message?: string } | nu
   );
 }
 
-function mapSignUpError(error: { code?: string; message?: string }): AppError {
+function mapSignUpError(error: {
+  code?: string | undefined;
+  message?: string | undefined;
+}): AppError {
   if (isUniqueConstraintError(error)) {
     return new AppError("An account with this college email already exists.", 409, "CONFLICT");
   }
@@ -56,7 +61,7 @@ async function provisionVerificationRow(
   params: {
     userId: string;
     studentIdNumber: string;
-    department?: string;
+    department?: string | undefined;
   }
 ): Promise<void> {
   const { error: verificationError } = await client.from("student_verifications").insert({
@@ -85,7 +90,7 @@ async function provisionWithClient(
     fullName: string;
     collegeEmail: string;
     studentIdNumber: string;
-    department?: string;
+    department?: string | undefined;
   }
 ): Promise<void> {
   const { error: profileError } = await client.from("profiles").insert({
@@ -114,7 +119,7 @@ function extractValidatedStudentMetadata(authUser: User): {
   email: string;
   fullName: string;
   studentIdNumber: string;
-  department?: string;
+  department?: string | undefined;
 } | null {
   const email = authUser.email?.trim().toLowerCase();
   const metadata = (authUser.user_metadata ?? {}) as Record<string, unknown>;

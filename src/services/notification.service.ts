@@ -131,8 +131,11 @@ export async function markNotificationAsRead(params: {
     throw new AppError("Notification not found.", 404, "NOT_FOUND");
   }
 
-  const hydrated = await hydrateNotificationMetadata([updated]);
-  return hydrated[0]!;
+  const [firstHydrated] = await hydrateNotificationMetadata([updated]);
+  if (!firstHydrated) {
+    throw new AppError("Notification not found after update.", 404, "NOT_FOUND");
+  }
+  return firstHydrated;
 }
 
 export async function markAllNotificationsAsRead(
