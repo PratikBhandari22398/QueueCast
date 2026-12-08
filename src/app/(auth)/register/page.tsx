@@ -52,11 +52,20 @@ export default async function RegisterPage() {
             <RegisterForm />
           </CardContent>
 
-          <CardFooter className="justify-center border-t border-border pt-4 text-sm text-muted-foreground">
+          <CardFooter className="flex-col gap-2 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             <span>
               Already registered?{" "}
               <Link href="/login" className="font-medium text-primary hover:underline">
                 Sign in
+              </Link>
+            </span>
+            <span>
+              Already have an account?{" "}
+              <Link
+                href="/login#evaluator-login"
+                className="font-semibold text-primary hover:underline"
+              >
+                Try 1-Click Demo Login
               </Link>
             </span>
           </CardFooter>

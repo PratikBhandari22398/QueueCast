@@ -52,6 +52,15 @@ export const loginSchema = z
   })
   .strict();
 
+export const demoLoginSchema = z
+  .object({
+    role: z.enum(["student", "staff", "admin"], {
+      required_error: "Demo role is required.",
+      invalid_type_error: "Demo role must be student, staff, or admin.",
+    }),
+  })
+  .strict();
+
 export const passwordResetRequestSchema = z
   .object({
     collegeEmail: collegeEmailSchema,
@@ -80,5 +89,6 @@ export const uuidParamSchema = z.string().uuid("Invalid identifier format.");
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type DemoLoginInput = z.infer<typeof demoLoginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type RejectVerificationInput = z.infer<typeof rejectVerificationSchema>;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
+import { EvaluatorDemoLogin } from "@/components/auth/evaluator-demo-login";
 import { LoginForm } from "@/components/auth/login-form";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card";
 import { getDashboardPathForRole, sanitizeRedirectPath } from "@/lib/auth/guards";
@@ -63,31 +64,35 @@ export default async function LoginPage({
       <Navbar />
       <main
         id="main-content"
-        className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6"
+        className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 lg:px-8"
       >
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <h1 className="text-2xl font-semibold leading-snug tracking-tight text-foreground">
-              Sign in to QueueCast
-            </h1>
-            <CardDescription>
-              Access your student queue portal, office counter workspace, or admin console.
-            </CardDescription>
-          </CardHeader>
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
+          <Card className="w-full">
+            <CardHeader>
+              <h1 className="text-2xl font-semibold leading-snug tracking-tight text-foreground">
+                Sign in to QueueCast
+              </h1>
+              <CardDescription>
+                Access your student queue portal, office counter workspace, or admin console.
+              </CardDescription>
+            </CardHeader>
 
-          <CardContent>
-            <LoginForm nextPath={nextPath} initialBanner={initialBanner} />
-          </CardContent>
+            <CardContent>
+              <LoginForm nextPath={nextPath} initialBanner={initialBanner} />
+            </CardContent>
 
-          <CardFooter className="justify-center border-t border-border pt-4 text-sm text-muted-foreground">
-            <span>
-              New student?{" "}
-              <Link href="/register" className="font-medium text-primary hover:underline">
-                Register here
-              </Link>
-            </span>
-          </CardFooter>
-        </Card>
+            <CardFooter className="justify-center border-t border-border pt-4 text-sm text-muted-foreground">
+              <span>
+                New student?{" "}
+                <Link href="/register" className="font-medium text-primary hover:underline">
+                  Register here
+                </Link>
+              </span>
+            </CardFooter>
+          </Card>
+
+          <EvaluatorDemoLogin />
+        </div>
       </main>
       <Footer />
     </>

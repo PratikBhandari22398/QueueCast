@@ -129,12 +129,40 @@ test.describe("Public Pages, Responsive Forms & Auth Route Protection", () => {
     await expect(page.getByLabel(/Password/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /Sign In/i })).toBeVisible();
 
+    const evaluatorSection = page.locator("#evaluator-login");
+    await expect(
+      evaluatorSection.getByRole("heading", { name: /1-Click Evaluator Login/i })
+    ).toBeVisible();
+    await expect(
+      evaluatorSection.getByText(
+        "Explore QueueCast using dedicated demo accounts. Choose a role to enter the application instantly."
+      )
+    ).toBeVisible();
+    await expect(evaluatorSection.getByRole("heading", { name: "Student Demo" })).toBeVisible();
+    await expect(evaluatorSection.getByRole("heading", { name: "Staff Demo" })).toBeVisible();
+    await expect(evaluatorSection.getByRole("heading", { name: "Admin Demo" })).toBeVisible();
+    await expect(evaluatorSection.getByRole("button", { name: "Login as Student" })).toBeVisible();
+    await expect(evaluatorSection.getByRole("button", { name: "Login as Staff" })).toBeVisible();
+    await expect(evaluatorSection.getByRole("button", { name: "Login as Admin" })).toBeVisible();
+
+    const loginHtml = await page.content();
+    expect(loginHtml).not.toContain("DEMO_STUDENT_PASSWORD");
+    expect(loginHtml).not.toContain("DEMO_STAFF_PASSWORD");
+    expect(loginHtml).not.toContain("DEMO_ADMIN_PASSWORD");
+    expect(loginHtml).not.toContain("SUPABASE_SECRET_KEY");
+
     await page.goto("/register");
     await expect(page.getByRole("heading", { name: /Student Registration/i })).toBeVisible();
     await expect(page.getByLabel(/Full Name/i)).toBeVisible();
     await expect(page.getByLabel(/College Email/i)).toBeVisible();
     await expect(page.getByLabel(/College Student ID/i)).toBeVisible();
     await expect(page.getByLabel(/Password/i)).toBeVisible();
+    await expect(page.getByText(/Already have an account\?/i)).toBeVisible();
+    const demoLink = page.getByRole("link", { name: "Try 1-Click Demo Login" });
+    await expect(demoLink).toHaveAttribute("href", "/login#evaluator-login");
+    await demoLink.click();
+    await expect(page).toHaveURL(/\/login#evaluator-login$/);
+    await expect(page.getByRole("heading", { name: /1-Click Evaluator Login/i })).toBeVisible();
 
     await page.goto("/forgot-password");
     await expect(page.getByRole("heading", { name: /Forgot your password/i })).toBeVisible();
