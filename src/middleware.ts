@@ -11,8 +11,25 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  if (!isSupabaseClientConfigured()) {
+  const { pathname } = request.nextUrl;
+  const isProtectedRoute = protectedPrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
+  if (!isProtectedRoute || !isSupabaseClientConfigured()) {
     return response;
+  }
+
+  // Fast-path unauthenticated visitors or hover prefetches without an auth cookie
+  // so middleware never incurs a remote Supabase round trip when signed out.
+  const hasSupabaseCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-"));
+
+  if (!hasSupabaseCookie) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   const { url, anonKey } = requireSupabasePublicEnv();
@@ -45,12 +62,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-  const isProtectedRoute = protectedPrefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
-
-  if (isProtectedRoute && !user) {
+  if (!user) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
@@ -60,5 +72,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/student/:path*", "/staff/:path*", "/admin/:path*"],
 };

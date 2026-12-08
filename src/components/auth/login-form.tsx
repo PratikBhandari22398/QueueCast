@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +16,6 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ nextPath, initialBanner }: LoginFormProps) {
-  const router = useRouter();
   const [collegeEmail, setCollegeEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [errorMessage, setErrorMessage] = React.useState<string | null>(
@@ -57,8 +55,7 @@ export function LoginForm({ nextPath, initialBanner }: LoginFormProps) {
       }
 
       const destination = nextPath || payload.data?.redirectTo || "/student";
-      router.push(destination);
-      router.refresh();
+      window.location.assign(destination);
     } catch {
       setErrorMessage("Network error while signing in. Please try again.");
       setSubmitting(false);

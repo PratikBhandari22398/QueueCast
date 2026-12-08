@@ -37,6 +37,19 @@ test.describe("Public Pages, Responsive Forms & Auth Route Protection", () => {
     await page.getByRole("tab", { name: "Student Ticket" }).click();
     await expect(page.getByText("Ticket #018 · Official Transcripts")).toBeVisible();
 
+    const walkthroughSection = page.locator("#role-walkthrough");
+    await expect(walkthroughSection.getByText("SAMPLE PREVIEW · NO LOGIN REQUIRED")).toBeVisible();
+    await walkthroughSection.getByRole("tab", { name: "Teacher View" }).click();
+    await expect(walkthroughSection.getByText("Office Staff / Teacher Counter Desk")).toBeVisible();
+    await walkthroughSection.getByRole("button", { name: /Call Next/i }).click();
+    await expect(walkthroughSection.getByText("Currently Serving: BON-018")).toBeVisible();
+    await walkthroughSection.getByRole("tab", { name: "Admin View" }).click();
+    await expect(walkthroughSection.getByText("Campus Administrator Console")).toBeVisible();
+    await expect(walkthroughSection.getByText("ticket_called (queue_ticket)")).toBeVisible();
+    await walkthroughSection.getByRole("tab", { name: "Student View" }).click();
+    await walkthroughSection.getByRole("button", { name: /Skip \/ Rejoin/i }).click();
+    await expect(walkthroughSection.getByText(/Rejoin issued BON-024 at line end/i)).toBeVisible();
+
     if (isMobile) {
       const mobileToggle = page.getByRole("button", { name: "Open navigation menu" });
       await expect(mobileToggle).toBeVisible();

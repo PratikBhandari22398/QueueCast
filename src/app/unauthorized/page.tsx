@@ -20,7 +20,7 @@ export default async function UnauthorizedPage() {
   const homeLabel = session ? "Return to Your Portal" : "Sign In";
 
   const sessionUser = session
-    ? { fullName: session.profile.full_name, role: session.profile.role }
+    ? { id: session.profile.id, fullName: session.profile.full_name, role: session.profile.role }
     : null;
 
   return (

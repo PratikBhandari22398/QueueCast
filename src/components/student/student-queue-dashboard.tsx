@@ -339,6 +339,7 @@ export function StudentQueueDashboard({
               {rejoinableSkipped.map((skipped) => (
                 <div
                   key={skipped.id}
+                  data-testid="skipped-ticket-row"
                   className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center"
                 >
                   <div className="space-y-0.5">
@@ -415,7 +416,7 @@ export function StudentQueueDashboard({
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant={typeBadge.variant}>{typeBadge.label}</Badge>
                           {!note.isRead ? <Badge variant="primary">New</Badge> : null}
-                          <time className="text-xs text-muted-foreground">
+                          <time suppressHydrationWarning className="text-xs text-muted-foreground">
                             {new Date(note.createdAt).toLocaleString()}
                           </time>
                         </div>
@@ -619,7 +620,11 @@ export function StudentQueueDashboard({
               const isJoining = joiningQueueId === queue.id;
 
               return (
-                <Card key={queue.id} className="flex flex-col justify-between">
+                <Card
+                  key={queue.id}
+                  data-testid="student-queue-card"
+                  className="flex flex-col justify-between"
+                >
                   <CardHeader>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -724,7 +729,7 @@ export function StudentQueueDashboard({
                         <span className="text-foreground">{item.queueName}</span>
                         <span className="text-xs text-muted-foreground">({item.officeName})</span>
                       </div>
-                      <time className="text-xs text-muted-foreground">
+                      <time suppressHydrationWarning className="text-xs text-muted-foreground">
                         {new Date(item.createdAt).toLocaleString()}
                       </time>
                     </li>

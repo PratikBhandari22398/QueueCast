@@ -103,7 +103,7 @@ export default async function StudentProfilePage() {
                 </div>
                 <div className="flex justify-between gap-4 border-b border-border pb-2">
                   <dt className="text-muted-foreground">Submitted</dt>
-                  <dd className="text-foreground">
+                  <dd suppressHydrationWarning className="text-foreground">
                     {verification?.submitted_at
                       ? new Date(verification.submitted_at).toLocaleString()
                       : "—"}
@@ -111,7 +111,7 @@ export default async function StudentProfilePage() {
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">Reviewed</dt>
-                  <dd className="text-foreground">
+                  <dd suppressHydrationWarning className="text-foreground">
                     {verification?.reviewed_at
                       ? new Date(verification.reviewed_at).toLocaleString()
                       : "Awaiting review"}

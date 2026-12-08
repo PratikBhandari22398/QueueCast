@@ -12,15 +12,19 @@ export const metadata: Metadata = {
   },
   description:
     "QueueCast eliminates unnecessary physical waiting in college administrative offices with verified digital queues, live position tracking, and timely turn notifications.",
+  keywords: [
+    "campus queue management",
+    "digital student queue",
+    "college office appointment queue",
+    "smart campus queue system",
+    "QueueCast",
+  ],
   openGraph: {
     type: "website",
     title: "QueueCast — Smart Campus Queue Management System",
     description:
       "Digital campus queue management with student verification, real-time tracking, role-based staff desks, and two-ahead turn alerts.",
     siteName: "QueueCast",
-  },
-  alternates: {
-    canonical: "/",
   },
 };
 

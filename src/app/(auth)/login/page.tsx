@@ -10,8 +10,19 @@ import { getServerSessionContext } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Sign In",
-  description: "Sign in to your QueueCast student, office staff, or administrator portal.",
-  robots: { index: false, follow: false },
+  description:
+    "Sign in to QueueCast to access your verified student queue portal, assigned office staff desk, or campus administrator console.",
+  alternates: {
+    canonical: "/login",
+  },
+  openGraph: {
+    title: "Sign In | QueueCast",
+    description:
+      "Access your QueueCast student queue portal, office counter workspace, or admin console.",
+    url: "/login",
+    type: "website",
+  },
+  robots: { index: true, follow: true },
 };
 
 const ERROR_BANNER_MESSAGES: Record<string, string> = {

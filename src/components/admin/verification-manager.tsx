@@ -296,7 +296,7 @@ export function VerificationManager({ initialItems, initialTotal }: Verification
                         </div>
                         <div>
                           <dt className="inline text-muted-foreground">Submitted: </dt>
-                          <dd className="inline text-foreground">
+                          <dd suppressHydrationWarning className="inline text-foreground">
                             {formatTimestamp(item.submitted_at)}
                           </dd>
                         </div>

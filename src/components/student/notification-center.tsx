@@ -299,7 +299,9 @@ export function NotificationCenter({
                         <p className="text-sm font-medium text-foreground">{item.message}</p>
 
                         <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                          <time>{new Date(item.createdAt).toLocaleString()}</time>
+                          <time suppressHydrationWarning>
+                            {new Date(item.createdAt).toLocaleString()}
+                          </time>
                           <Link
                             href={destinationHref}
                             className="inline-flex items-center gap-1 font-medium text-primary hover:underline"

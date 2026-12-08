@@ -125,7 +125,11 @@ export function StaffOverviewDashboard({ staffId, initialQueues }: StaffOverview
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {queues.map((queue) => (
-            <Card key={queue.id} className="flex flex-col justify-between">
+            <Card
+              key={queue.id}
+              data-testid="staff-queue-card"
+              className="flex flex-col justify-between"
+            >
               <CardHeader>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>

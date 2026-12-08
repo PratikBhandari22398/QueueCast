@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import { QueueCastLogo } from "@/components/brand/queuecast-logo";
 import { Badge } from "@/components/ui/badge";
@@ -53,7 +53,6 @@ function getApprovalBadge(status: ApprovalStatus): {
 
 export function DashboardShell({ user, navItems, children }: DashboardShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
   const [signOutError, setSignOutError] = React.useState<string | null>(null);
@@ -65,13 +64,13 @@ export function DashboardShell({ user, navItems, children }: DashboardShellProps
       const response = await fetch("/api/v1/auth/logout", {
         method: "POST",
       });
+      await response.text().catch(() => undefined);
       if (!response.ok) {
         setSignOutError("Unable to sign out. Please try again.");
         setSigningOut(false);
         return;
       }
-      router.push("/login");
-      router.refresh();
+      window.location.assign("/login");
     } catch {
       setSignOutError("Network error while signing out.");
       setSigningOut(false);
@@ -89,11 +88,12 @@ export function DashboardShell({ user, navItems, children }: DashboardShellProps
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 border-b-2 border-foreground bg-background/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6">
+      <header className="sticky top-0 z-40 border-b-2 border-foreground bg-background">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4 lg:gap-5">
             <Link
               href="/"
+              prefetch={false}
               aria-label="QueueCast home"
               className="inline-flex shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
@@ -109,7 +109,7 @@ export function DashboardShell({ user, navItems, children }: DashboardShellProps
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "rounded-lg border-2 px-3 py-1.5 text-sm font-semibold transition-all",
+                      "whitespace-nowrap rounded-lg border-2 px-3 py-1.5 text-sm font-semibold transition-colors duration-100",
                       isActive
                         ? "border-foreground bg-lavender text-foreground shadow-box-sm"
                         : "border-transparent text-muted-foreground hover:border-foreground hover:bg-surface hover:text-foreground"
@@ -133,7 +133,7 @@ export function DashboardShell({ user, navItems, children }: DashboardShellProps
               ) : null}
             </div>
 
-            <div className="text-right">
+            <div className="hidden text-right lg:block">
               <p className="text-sm font-medium leading-tight text-foreground">{user.fullName}</p>
               <p className="text-xs text-muted-foreground">{user.collegeEmail}</p>
             </div>
@@ -142,6 +142,7 @@ export function DashboardShell({ user, navItems, children }: DashboardShellProps
               type="button"
               variant="outline"
               size="sm"
+              className="whitespace-nowrap"
               onClick={handleSignOut}
               disabled={signingOut}
             >

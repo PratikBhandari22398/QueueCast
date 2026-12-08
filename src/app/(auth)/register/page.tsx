@@ -10,8 +10,18 @@ import { getServerSessionContext } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Student Registration",
-  description: "Register a QueueCast student account for administrator verification.",
-  robots: { index: false, follow: false },
+  description:
+    "Register your QueueCast student account with your college email and Student ID for administrator verification and digital queue access.",
+  alternates: {
+    canonical: "/register",
+  },
+  openGraph: {
+    title: "Student Registration | QueueCast",
+    description: "Register a QueueCast student account for administrator verification.",
+    url: "/register",
+    type: "website",
+  },
+  robots: { index: true, follow: true },
 };
 
 export default async function RegisterPage() {

@@ -129,11 +129,10 @@ export async function getStaffQueueDetail(
   staffId: string,
   queueId: string
 ): Promise<StaffQueueDetail> {
-  await ensureStaffQueueAccess(staffId, queueId);
-
   const supabase = await createSupabaseServerClient();
 
-  const [queueRes, ticketsRes] = await Promise.all([
+  const [, queueRes, ticketsRes] = await Promise.all([
+    ensureStaffQueueAccess(staffId, queueId),
     supabase
       .from("queues")
       .select(`${PUBLIC_QUEUE_PROJECTION}, current_ticket_id`)

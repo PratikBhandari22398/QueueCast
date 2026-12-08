@@ -69,10 +69,12 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
   const [confirmingSkip, setConfirmingSkip] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+  const refreshSeqRef = React.useRef(0);
 
   const queueId = detail.queue.id;
 
   const refreshDetail = React.useCallback(async () => {
+    const requestId = ++refreshSeqRef.current;
     setRefreshing(true);
     try {
       const response = await fetch(`/api/v1/staff/queues/${queueId}`);
@@ -81,6 +83,9 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
         message?: string;
         data?: StaffQueueDetail;
       };
+      if (requestId !== refreshSeqRef.current) {
+        return;
+      }
       if (!response.ok || !payload.success || !payload.data) {
         setErrorMessage(payload.message ?? "Unable to refresh queue state.");
         setRefreshing(false);
@@ -89,8 +94,10 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
       setDetail(payload.data);
       setRefreshing(false);
     } catch {
-      setErrorMessage("Network error while refreshing queue details.");
-      setRefreshing(false);
+      if (requestId === refreshSeqRef.current) {
+        setErrorMessage("Network error while refreshing queue details.");
+        setRefreshing(false);
+      }
     }
   }, [queueId]);
 
@@ -98,46 +105,23 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
     void refreshDetail();
   });
 
-  async function handleCallNext() {
-    setProcessingAction("call");
-    setConfirmingSkip(false);
-    setErrorMessage(null);
-    setStatusMessage(null);
-
-    try {
-      const response = await fetch(`/api/v1/staff/queues/${queueId}/call-next`, {
-        method: "POST",
-      });
-      const payload = (await response.json()) as {
-        success: boolean;
-        message?: string;
-      };
-
-      if (!response.ok || !payload.success) {
-        setErrorMessage(payload.message ?? "Unable to call next student.");
-        setProcessingAction(null);
-        await refreshDetail();
-        return;
-      }
-
-      setStatusMessage(payload.message ?? "Next student called.");
-      setProcessingAction(null);
-      await refreshDetail();
-      router.refresh();
-    } catch {
-      setErrorMessage("Network error while calling next student.");
-      setProcessingAction(null);
+  async function runTicketMutation(params: {
+    action: "call" | "complete" | "skip";
+    endpoint: string;
+    defaultSuccessMessage: string;
+    defaultErrorMessage: string;
+    networkErrorMessage: string;
+    preserveConfirmOnNetworkError?: boolean;
+  }) {
+    setProcessingAction(params.action);
+    if (params.action !== "skip") {
+      setConfirmingSkip(false);
     }
-  }
-
-  async function handleComplete(ticketId: string) {
-    setProcessingAction("complete");
-    setConfirmingSkip(false);
     setErrorMessage(null);
     setStatusMessage(null);
 
     try {
-      const response = await fetch(`/api/v1/staff/tickets/${ticketId}/complete`, {
+      const response = await fetch(params.endpoint, {
         method: "POST",
       });
       const payload = (await response.json()) as {
@@ -145,54 +129,57 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
         message?: string;
       };
 
-      if (!response.ok || !payload.success) {
-        setErrorMessage(payload.message ?? "Unable to complete ticket.");
-        setProcessingAction(null);
-        await refreshDetail();
-        return;
-      }
-
-      setStatusMessage(payload.message ?? "Ticket completed.");
-      setProcessingAction(null);
       await refreshDetail();
-      router.refresh();
-    } catch {
-      setErrorMessage("Network error while completing ticket.");
-      setProcessingAction(null);
-    }
-  }
-
-  async function handleConfirmSkip(ticketId: string) {
-    setProcessingAction("skip");
-    setErrorMessage(null);
-    setStatusMessage(null);
-
-    try {
-      const response = await fetch(`/api/v1/staff/tickets/${ticketId}/skip`, {
-        method: "POST",
-      });
-      const payload = (await response.json()) as {
-        success: boolean;
-        message?: string;
-      };
 
       if (!response.ok || !payload.success) {
-        setErrorMessage(payload.message ?? "Unable to mark ticket as skipped.");
-        setProcessingAction(null);
         setConfirmingSkip(false);
-        await refreshDetail();
+        setErrorMessage(payload.message ?? params.defaultErrorMessage);
+        setProcessingAction(null);
         return;
       }
 
       setConfirmingSkip(false);
-      setStatusMessage(payload.message ?? "Ticket marked skipped / no-show.");
+      setStatusMessage(payload.message ?? params.defaultSuccessMessage);
       setProcessingAction(null);
-      await refreshDetail();
       router.refresh();
     } catch {
-      setErrorMessage("Network error while marking ticket as skipped.");
+      if (!params.preserveConfirmOnNetworkError) {
+        setConfirmingSkip(false);
+      }
+      setErrorMessage(params.networkErrorMessage);
       setProcessingAction(null);
     }
+  }
+
+  function handleCallNext() {
+    void runTicketMutation({
+      action: "call",
+      endpoint: `/api/v1/staff/queues/${queueId}/call-next`,
+      defaultSuccessMessage: "Next student called.",
+      defaultErrorMessage: "Unable to call next student.",
+      networkErrorMessage: "Network error while calling next student.",
+    });
+  }
+
+  function handleComplete(ticketId: string) {
+    void runTicketMutation({
+      action: "complete",
+      endpoint: `/api/v1/staff/tickets/${ticketId}/complete`,
+      defaultSuccessMessage: "Ticket completed.",
+      defaultErrorMessage: "Unable to complete ticket.",
+      networkErrorMessage: "Network error while completing ticket.",
+    });
+  }
+
+  function handleConfirmSkip(ticketId: string) {
+    void runTicketMutation({
+      action: "skip",
+      endpoint: `/api/v1/staff/tickets/${ticketId}/skip`,
+      defaultSuccessMessage: "Ticket marked skipped / no-show.",
+      defaultErrorMessage: "Unable to mark ticket as skipped.",
+      networkErrorMessage: "Network error while marking ticket as skipped.",
+      preserveConfirmOnNetworkError: true,
+    });
   }
 
   const connectionBadge = getConnectionBadge(connectionState);
@@ -306,7 +293,7 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
                     Student: {currentlyCalledTicket.studentName}
                   </p>
                   {currentlyCalledTicket.calledAt ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p suppressHydrationWarning className="text-xs text-muted-foreground">
                       Called at {new Date(currentlyCalledTicket.calledAt).toLocaleTimeString()}
                     </p>
                   ) : null}
@@ -439,7 +426,9 @@ export function StaffQueueControl({ staffId, initialDetail }: StaffQueueControlP
 
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Badge variant="primary">WAITING</Badge>
-                      <time>{new Date(ticket.createdAt).toLocaleTimeString()}</time>
+                      <time suppressHydrationWarning>
+                        {new Date(ticket.createdAt).toLocaleTimeString()}
+                      </time>
                     </div>
                   </li>
                 ))}

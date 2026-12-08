@@ -36,7 +36,7 @@ export function getButtonClassName(
   className?: string
 ): string {
   return cn(
-    "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none motion-reduce:transform-none",
+    "inline-flex items-center justify-center gap-2 font-semibold transition-[transform,box-shadow,background-color,color,border-color] duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none motion-reduce:transform-none",
     variantClasses[variant],
     sizeClasses[size],
     className

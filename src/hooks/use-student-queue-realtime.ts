@@ -1,7 +1,6 @@
 "use client";
 
-import * as React from "react";
-import { createSupabaseBrowserClient } from "@/lib/db/supabase-browser";
+import { useManagedRealtimeSync } from "@/hooks/use-managed-realtime-sync";
 import {
   subscribeToStudentQueueUpdates,
   type RealtimeConnectionState,
@@ -12,36 +11,16 @@ export function useStudentQueueRealtime(
   enabled: boolean,
   onSyncRequired: () => void
 ): RealtimeConnectionState {
-  const [connectionState, setConnectionState] =
-    React.useState<RealtimeConnectionState>("connecting");
-
-  const syncCallbackRef = React.useRef(onSyncRequired);
-  React.useEffect(() => {
-    syncCallbackRef.current = onSyncRequired;
-  }, [onSyncRequired]);
-
-  React.useEffect(() => {
-    if (!enabled || !studentId) {
-      return;
-    }
-
-    let cleanup: (() => void) | undefined;
-    try {
-      const client = createSupabaseBrowserClient();
-      cleanup = subscribeToStudentQueueUpdates({
+  return useManagedRealtimeSync({
+    enabled,
+    subscriptionKey: studentId,
+    onSyncRequired,
+    subscribe: ({ client, onSyncRequired: handleSync, onStatusChange }) =>
+      subscribeToStudentQueueUpdates({
         client,
         studentId,
-        onSyncRequired: () => syncCallbackRef.current(),
-        onStatusChange: setConnectionState,
-      });
-    } catch {
-      setConnectionState("error");
-    }
-
-    return () => {
-      cleanup?.();
-    };
-  }, [enabled, studentId]);
-
-  return connectionState;
+        onSyncRequired: handleSync,
+        onStatusChange,
+      }),
+  });
 }

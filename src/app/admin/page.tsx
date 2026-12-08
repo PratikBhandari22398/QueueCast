@@ -139,7 +139,7 @@ export default async function AdminPortalPage() {
                         ({entry.target_type})
                       </span>
                     </div>
-                    <time className="text-xs text-muted-foreground">
+                    <time suppressHydrationWarning className="text-xs text-muted-foreground">
                       {new Date(entry.created_at).toLocaleString()}
                     </time>
                   </li>

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cookies } from "next/headers";
 import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { AppError } from "@/lib/errors/app-error";
@@ -10,11 +11,24 @@ export interface ServerSessionContext {
   profile: ProfileRow;
 }
 
+async function hasSupabaseAuthCookie(): Promise<boolean> {
+  try {
+    const cookieStore = await cookies();
+    return cookieStore.getAll().some((cookie) => cookie.name.startsWith("sb-"));
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Validates the authenticated user via Supabase Auth (getUser) and loads the
  * trusted profile record from PostgreSQL. Never trusts client-supplied roles.
  */
 export async function getServerSessionContext(): Promise<ServerSessionContext | null> {
+  if (!(await hasSupabaseAuthCookie())) {
+    return null;
+  }
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -46,6 +60,10 @@ export async function getServerSessionContext(): Promise<ServerSessionContext | 
  * has been provisioned (used during email-confirmation callback provisioning).
  */
 export async function getAuthenticatedSupabaseUser(): Promise<User | null> {
+  if (!(await hasSupabaseAuthCookie())) {
+    return null;
+  }
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },

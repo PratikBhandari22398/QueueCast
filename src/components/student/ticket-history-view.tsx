@@ -201,14 +201,14 @@ export function TicketHistoryView({
                     <dl className="space-y-1 text-xs text-muted-foreground sm:text-right">
                       <div>
                         <dt className="inline">Joined: </dt>
-                        <dd className="inline text-foreground">
+                        <dd suppressHydrationWarning className="inline text-foreground">
                           {new Date(ticket.createdAt).toLocaleString()}
                         </dd>
                       </div>
                       {ticket.calledAt ? (
                         <div>
                           <dt className="inline">Called: </dt>
-                          <dd className="inline text-foreground">
+                          <dd suppressHydrationWarning className="inline text-foreground">
                             {new Date(ticket.calledAt).toLocaleString()}
                           </dd>
                         </div>
@@ -216,7 +216,7 @@ export function TicketHistoryView({
                       {ticket.completedAt ? (
                         <div>
                           <dt className="inline">Completed: </dt>
-                          <dd className="inline font-medium text-success">
+                          <dd suppressHydrationWarning className="inline font-medium text-success">
                             {new Date(ticket.completedAt).toLocaleString()}
                           </dd>
                         </div>
@@ -224,7 +224,7 @@ export function TicketHistoryView({
                       {ticket.skippedAt ? (
                         <div>
                           <dt className="inline">Skipped (No-Show): </dt>
-                          <dd className="inline font-medium text-danger">
+                          <dd suppressHydrationWarning className="inline font-medium text-danger">
                             {new Date(ticket.skippedAt).toLocaleString()}
                           </dd>
                         </div>
