@@ -4,6 +4,7 @@ import * as React from "react";
 import { Radio, RefreshCw } from "lucide-react";
 import { StudentActiveTicketsSection } from "@/components/student/student-active-tickets-section";
 import { StudentNotificationsPreview } from "@/components/student/student-notifications-preview";
+import { StudentOverviewSummary } from "@/components/student/student-overview-summary";
 import { StudentQueuesCatalog } from "@/components/student/student-queues-catalog";
 import { StudentRecentActivity } from "@/components/student/student-recent-activity";
 import { StudentSkippedRejoinCard } from "@/components/student/student-skipped-rejoin-card";
@@ -47,6 +48,13 @@ export function StudentQueueDashboard(props: StudentDashboardInitialData): React
 
       <StatusAlert variant="error" message={state.errorMessage} />
       <StatusAlert variant="success" message={state.statusMessage} />
+
+      <StudentOverviewSummary
+        queues={state.queues}
+        activeTickets={state.activeTickets}
+        rejoinableSkipped={state.rejoinableSkipped}
+        unreadCount={state.unreadCount}
+      />
 
       <StudentSkippedRejoinCard
         items={state.rejoinableSkipped}

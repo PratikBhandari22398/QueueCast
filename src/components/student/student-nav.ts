@@ -5,6 +5,7 @@ export function getStudentNavItems(isApproved: boolean): DashboardNavItem[] {
     return [
       { href: "/student", label: "Verification Status" },
       { href: "/student/profile", label: "Profile & Verification" },
+      { href: "/account", label: "Account" },
     ];
   }
 
@@ -13,5 +14,6 @@ export function getStudentNavItems(isApproved: boolean): DashboardNavItem[] {
     { href: "/student/notifications", label: "Notifications" },
     { href: "/student/history", label: "Ticket History" },
     { href: "/student/profile", label: "Profile & Verification" },
+    { href: "/account", label: "Account" },
   ];
 }

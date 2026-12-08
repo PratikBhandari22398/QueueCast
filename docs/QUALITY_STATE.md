@@ -56,10 +56,9 @@
 | **Batch 1** | Services Tier 1 split (`queue`, `ticket`, `staff`, `auth` depth) + prune 6 unused exports | PASS (`tsc=0`, `eslint=0`, `prettier=0`, `65/65` tests, `0` cycles) | `c5e64c6` |
 | **Batch 2** | Student Dashboard split (`student-queue-dashboard.tsx` `746 -> 76` LOC + `use-student-dashboard` + 5 section subcomponents, 0 strict ESLint violations on new files) | PASS (`tsc=0`, `eslint=0`, `prettier=0`, `65/65` tests `33.72%`) | `248ab0f` |
 | **Batch 3** | Homepage split (`src/app/page.tsx` `487 -> 76` LOC + `landing-{data,hero,overview-sections,faq-and-cta}`, 0 strict ESLint violations on touched files) | PASS (`tsc=0`, `eslint=0`, `prettier=0`, `65/65` tests, `next build` PASS `38/38`) | `82aae79` |
-| **Batch 4** | Admin & Staff components cleanup (`queue-manager`, `queue-admin-card`, `queue-edit-form`, `create-queue-card`, `user-role-manager`, `verification-manager`, `verification-item-card`, `staff-*`, + `use-admin-queues`, `use-verification-queue`, `use-user-roles`) | PASS (`tsc=0`, `eslint=0`, `prettier=0`, `65/65` tests) | Pending commit |
-| **Batch 5** | Remaining UI components, pages, hooks & layout (`navbar`, `dashboard-shell`, `footer`, `homepage-preview`, `notification-center`, `ticket-history-view`, `evaluator-demo-login`, auth forms/pages, `role-walkthrough`, `walkthrough-preview-panel`, portal pages) | In progress | — |
-| **Batch 6** | Magic constants, `curly`, `import/order`, `no-nested-ternary`, `explicit-module-boundary-types`, TSDoc, strict permanent ESLint config | Pending | — |
-| **Batch 7** | Unit test additions for new pure modules/components (raise coverage), Docs sync (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`), Prettier isolation commit & `QUALITY_REPORT.md` | Pending | — |
+| **Batch 4** | Admin & Staff components cleanup (`queue-manager`, `queue-admin-card`, `queue-edit-form`, `queue-staff-assignment`, `create-queue-card`, `user-role-manager`, `verification-manager`, `verification-item-card`, `staff-*`, + 3 hooks) | PASS (`tsc=0`, `eslint=0`, `prettier=0`, `65/65` tests) | `09a8f24` |
+| **Batch 5A + UX/Seed/Docs** | Layout/Navbar/Walkthrough/Hooks split (`0838c98`), plus Traditional Seeds (`seed-dev.mjs`, `supabase/seed.sql`), Public Live Queues Board (`/`), Student Summary Bar, Shared `/account` Page, & detailed `README.md` with Mermaid diagrams | PASS (verifying) | Pending commit |
+| **Batch 5B–7** | Remaining auth/student UI modules, strict permanent ESLint config, & final quality report | Planned after live GitHub deployment | — |
 
 ---
 

@@ -23,7 +23,7 @@
     "test:ci": "vitest run --coverage tests/unit tests/security",
     "docs:lint": "markdownlint-cli2 README.md SECURITY.md CONTRIBUTING.md DISCLOSURE.md AGENTS.md CHANGELOG.md CODE_OF_CONDUCT.md \"docs/**/*.md\" \"tests/**/*.md\"",
     "validate": "npm run format:check && npm run typecheck && npm run lint && npm run test:unit && npm run test:security",
-    "seed": "node --env-file=.env.local scripts/seed-dev.ts",
+    "seed": "node scripts/seed-dev.mjs",
     "prepare": "husky"
   },
   "dependencies": {

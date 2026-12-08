@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseClientConfigured, requireSupabasePublicEnv } from "@/lib/env/client";
 
-const protectedPrefixes = ["/student", "/staff", "/admin"];
+const protectedPrefixes = ["/student", "/staff", "/admin", "/account"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
@@ -72,5 +72,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/student/:path*", "/staff/:path*", "/admin/:path*"],
+  matcher: ["/student/:path*", "/staff/:path*", "/admin/:path*", "/account/:path*"],
 };

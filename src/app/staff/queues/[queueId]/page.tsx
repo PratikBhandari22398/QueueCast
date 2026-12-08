@@ -1,6 +1,8 @@
+import * as React from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { DashboardShell, type DashboardNavItem } from "@/components/layout/dashboard-shell";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { STAFF_NAV_ITEMS } from "@/components/staff/staff-nav";
 import { StaffQueueControl } from "@/components/staff/staff-queue-control";
 import { requirePageRole } from "@/lib/auth/page-guard";
 import { AppError } from "@/lib/errors/app-error";
@@ -13,13 +15,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const STAFF_NAV: DashboardNavItem[] = [{ href: "/staff", label: "Assigned Queues" }];
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
 
 export default async function StaffQueueDetailPage({
   params,
 }: {
   params: Promise<{ queueId: string }>;
-}) {
+}): Promise<React.ReactElement> {
   const { queueId } = await params;
   const parsedId = uuidParamSchema.safeParse(queueId);
   if (!parsedId.success) {
@@ -33,10 +36,10 @@ export default async function StaffQueueDetailPage({
     detail = await getStaffQueueDetail(session.profile.id, parsedId.data);
   } catch (error) {
     if (error instanceof AppError) {
-      if (error.statusCode === 403) {
+      if (error.statusCode === HTTP_FORBIDDEN) {
         redirect("/unauthorized");
       }
-      if (error.statusCode === 404) {
+      if (error.statusCode === HTTP_NOT_FOUND) {
         notFound();
       }
     }
@@ -51,7 +54,7 @@ export default async function StaffQueueDetailPage({
         role: session.profile.role,
         approvalStatus: session.profile.approval_status,
       }}
-      navItems={STAFF_NAV}
+      navItems={STAFF_NAV_ITEMS}
     >
       <StaffQueueControl staffId={session.profile.id} initialDetail={detail} />
     </DashboardShell>

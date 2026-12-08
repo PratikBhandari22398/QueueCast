@@ -61,15 +61,18 @@ const ROLE_TEST_SPECS: readonly RoleTestSpec[] = [
 ];
 
 async function signOutFromDashboard(page: Page, isMobile: boolean): Promise<void> {
+  await page.waitForLoadState("load");
   if (isMobile) {
     const mobileToggle = page.getByRole("button", { name: "Open portal menu" });
-    if (await mobileToggle.isVisible()) {
-      await mobileToggle.click();
-    }
-    await page
-      .locator("#portal-mobile-nav")
-      .getByRole("button", { name: /Sign Out/i })
-      .click();
+    const mobileNav = page.locator("#portal-mobile-nav");
+    await expect(async () => {
+      const expanded = await mobileToggle.getAttribute("aria-expanded");
+      if (expanded !== "true" && (await mobileToggle.isVisible())) {
+        await mobileToggle.click();
+      }
+      await expect(mobileNav).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
+    await mobileNav.getByRole("button", { name: /Sign Out/i }).click();
   } else {
     await page
       .getByRole("banner")
@@ -219,6 +222,9 @@ test.describe("1-Click Evaluator Login & Role Security (Isolated Staging)", () =
     await page.getByLabel("Password").fill(process.env.DEMO_STUDENT_PASSWORD!);
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/student$/, { timeout: 20_000 });
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Student Queue Dashboard/i })
+    ).toBeVisible();
     await signOutFromDashboard(page, isMobile);
 
     // 3. Registration workflow & evaluator link intact

@@ -2,10 +2,7 @@
 
 **QueueCast — Smart Campus Queue Management System**
 
-> **Architecture Status:** QueueCast is currently at **Phase 0 (App Shell) + Phase 1 (Database Migrations & Types Written)**:
-> - **Implemented in Repository:** Next.js App Router public landing shell, UI primitives, Supabase client/server wrappers, TypeScript strict database types (`src/types/database.ts`), and sequential PostgreSQL migrations (`supabase/migrations/0001_initial_schema.sql`, `0002_atomic_queue_functions.sql`, `0003_rls_and_realtime.sql`, `0004_security_and_two_ahead_hardening.sql`) with schema, atomic RPC functions, two-ahead trigger helper, RLS policies, hardening guards, and Realtime publication config.
-> - **Not Yet Deployed / Wired:** Migrations have not yet been applied to a live Supabase project (no live `.env.local` or local Node.js/Supabase CLI runtime is connected yet), and Next.js `/api/v1` route handlers and role dashboards remain planned for Phases 2–6.
-> - **Recommended Future Improvements:** Post-MVP extensions explicitly outside initial scope.
+> **Architecture Status:** QueueCast is **fully implemented across application, API, database, and UI layers** (`Next.js 15 App Router` + `React 19` + `Supabase Auth/PostgreSQL/RLS/Realtime` + sequential migrations `0001`–`0005` + traditional seeds `scripts/seed-dev.mjs` and `supabase/seed.sql`). See [README.md](../README.md) for the live directory layout and current setup guide.
 
 ---
 

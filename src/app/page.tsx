@@ -10,9 +10,11 @@ import {
   LandingFeaturesSection,
   LandingWorkflowSection,
 } from "@/components/marketing/landing-overview-sections";
+import { LiveCampusQueuesSection } from "@/components/marketing/live-campus-queues";
 import { RoleWalkthrough } from "@/components/marketing/role-walkthrough";
 import { getDashboardPathForRole } from "@/lib/auth/guards";
 import { getServerSessionContext } from "@/lib/auth/session";
+import { getPublicLiveQueueBoard } from "@/services/queue-public.service";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +49,10 @@ export const metadata: Metadata = {
  * Public QueueCast landing page composing SEO metadata, hero, role walkthrough, and FAQs.
  */
 export default async function HomePage(): Promise<React.ReactElement> {
-  const session = await getServerSessionContext();
+  const [session, liveBoard] = await Promise.all([
+    getServerSessionContext(),
+    getPublicLiveQueueBoard(),
+  ]);
   const sessionUser = session
     ? { id: session.profile.id, fullName: session.profile.full_name, role: session.profile.role }
     : null;
@@ -65,6 +70,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
       <main id="main-content" className="flex-1">
         <LandingHero primaryCtaHref={primaryCtaHref} primaryCtaLabel={primaryCtaLabel} />
         <LandingDividerRibbon />
+        <LiveCampusQueuesSection board={liveBoard} isAuthenticated={Boolean(session)} />
         <RoleWalkthrough />
         <LandingAboutSection />
         <LandingWorkflowSection />

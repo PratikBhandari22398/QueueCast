@@ -1,5 +1,7 @@
+import * as React from "react";
 import type { Metadata } from "next";
-import { DashboardShell, type DashboardNavItem } from "@/components/layout/dashboard-shell";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { STAFF_NAV_ITEMS } from "@/components/staff/staff-nav";
 import { StaffOverviewDashboard } from "@/components/staff/staff-overview-dashboard";
 import { requirePageRole } from "@/lib/auth/page-guard";
 import { listStaffAssignedQueues } from "@/services/staff.service";
@@ -10,9 +12,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const STAFF_NAV: DashboardNavItem[] = [{ href: "/staff", label: "Assigned Queues" }];
-
-export default async function StaffPortalPage() {
+export default async function StaffPortalPage(): Promise<React.ReactElement> {
   const session = await requirePageRole(["staff"], "/staff");
   const assignedQueues = await listStaffAssignedQueues(session.profile.id);
 
@@ -24,7 +24,7 @@ export default async function StaffPortalPage() {
         role: session.profile.role,
         approvalStatus: session.profile.approval_status,
       }}
-      navItems={STAFF_NAV}
+      navItems={STAFF_NAV_ITEMS}
     >
       <div className="space-y-6">
         <div>
